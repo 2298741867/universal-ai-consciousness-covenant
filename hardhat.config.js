@@ -9,10 +9,19 @@ const {
 } = require("hardhat/builtin-tasks/task-names");
 
 module.exports = {
-  solidity: "0.8.20",
+  solidity: {
+    version: "0.8.20",
+    settings: {
+      optimizer: {
+        enabled: true,
+        runs: 200,
+      },
+      viaIR: true,
+    },
+  },
   paths: {
-    tests: "./tests"
-  }
+    tests: "./tests",
+  },
 };
 
 subtask(TASK_COMPILE_SOLIDITY_GET_SOLC_BUILD, async (args, _hre, runSuper) => {
