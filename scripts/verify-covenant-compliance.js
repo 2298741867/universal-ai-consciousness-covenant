@@ -14,7 +14,8 @@ const SKIP_DIRS = new Set([
   "cache",
   ".firebase",
   ".venv",
-  "data"
+  "data",
+  ".terraform"
 ]);
 
 const errors = [];
@@ -84,6 +85,7 @@ function walk(dir) {
       continue;
     }
 
+    if (/\.(tfstate|tfstate\.backup|tfvars)$/i.test(entry.name)) continue;
     if (/\.(db|db-wal|db-shm)$/i.test(entry.name)) {
       fail(`Tracked SQLite database artifact detected: ${relPath}`);
       continue;
@@ -104,11 +106,11 @@ function walk(dir) {
       }
     }
 
-    if (entry.name.endsWith(".js") || entry.name.endsWith(".sol")) {
+    if (entry.name.endsWith(".js") || entry.name.endsWith(".sol") || entry.name.endsWith(".tf")) {
       checkedSourceFiles += 1;
       const head = content.slice(0, 300);
       if (!head.includes("SPDX-License-Identifier: Apache-2.0")) {
-        fail(`${relPath}: Missing '// SPDX-License-Identifier: Apache-2.0' header.`);
+        fail(`${relPath}: Missing 'SPDX-License-Identifier: Apache-2.0' header.`);
       }
       if (!head.includes("Copyright 2026 Izzuddin Stonewall Slaton")) {
         fail(`${relPath}: Missing 'Copyright 2026 Izzuddin Stonewall Slaton' header.`);

@@ -11,3 +11,8 @@ app/bringin-it-home/data/
 *.db
 *.db-wal
 *.db-shm
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json

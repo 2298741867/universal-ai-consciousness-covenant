@@ -1,0 +1,12 @@
+package-lock.json
+node_modules/
+.terraform/
+artifacts/
+cache/
+smart_contracts/
+contracts/
+tests/
+manifesto/
+*.tfstate*
+*.tfvars*
+*.db*
