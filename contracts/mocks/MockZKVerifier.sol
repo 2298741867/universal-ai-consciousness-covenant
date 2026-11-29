@@ -48,6 +48,6 @@ contract MockZKVerifier is IZKVerifier {
         if (forceInvalidAttestation[participant]) {
             return false;
         }
-        return defaultAttestationResult;
+        return defaultProofResult;
     }
 }

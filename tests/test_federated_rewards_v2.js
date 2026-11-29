@@ -90,23 +90,19 @@ describe("FederatedRewardsV2 Smart Contract", function () {
       const initialHash = ethers.utils.id("QmInitialModelV1");
       await rewards.startFederatedRound(initialHash, "FedAvg");
 
-      // Unverified submission comes first, but must NOT consume the top-25% early slot
       await mockVerifier.setInvalidParticipantAttestation(spammer.address, true);
       await rewards.connect(spammer).submitContribution(
         makeInput({ githubHandle: "unverified-node", modelAccuracy: 9500 })
       );
 
-      // Alice: 1st verified of 3 => 100 base + 50 accuracy + 25 DP + 10 early = 185 UTC
       await rewards.connect(alice).submitContribution(
         makeInput({ githubHandle: "alice-fl", modelAccuracy: 9300, isPrivacyPreserving: true })
       );
 
-      // Bob: 2nd verified => 100 base + 0 accuracy + 25 DP + 0 early = 125 UTC
       await rewards.connect(bob).submitContribution(
         makeInput({ githubHandle: "bob-fl", modelAccuracy: 8800, isPrivacyPreserving: true })
       );
 
-      // Carol: 3rd verified => 100 base + 50 accuracy + 0 DP + 0 early = 150 UTC
       await rewards.connect(carol).submitContribution(
         makeInput({ githubHandle: "carol-fl", modelAccuracy: 9100, isPrivacyPreserving: false })
       );
@@ -133,7 +129,6 @@ describe("FederatedRewardsV2 Smart Contract", function () {
 
   describe("Byzantine Outlier Detection & Token Slashing", function () {
     it("Should detect poisoned accuracy outliers, slash prior UTC balance, and prevent reputation inflation", async function () {
-      // Round 1: Mallory earns 135 UTC honestly (100 base + 25 DP + 10 early)
       await rewards.startFederatedRound(ethers.utils.id("QmRound1"), "Byzantine");
       await rewards.connect(mallory).submitContribution(
         makeInput({ githubHandle: "mallory", modelAccuracy: 8500, isPrivacyPreserving: true })
@@ -142,7 +137,6 @@ describe("FederatedRewardsV2 Smart Contract", function () {
       await rewards.verifyRoundContributions(1, []);
       expect(await utcToken.balanceOf(mallory.address)).to.equal(ethers.utils.parseEther("135"));
 
-      // Round 2: Honest nodes cluster at 8400-8600 bps; Mallory submits poisoned 2000 bps outlier
       await rewards.startFederatedRound(ethers.utils.id("QmRound2"), "Byzantine");
       await rewards.connect(alice).submitContribution(makeInput({ modelAccuracy: 8400 }));
       await rewards.connect(bob).submitContribution(makeInput({ modelAccuracy: 8500 }));
@@ -152,7 +146,6 @@ describe("FederatedRewardsV2 Smart Contract", function () {
       await advancePastRoundEnd();
       await rewards.verifyRoundContributions(2, []);
 
-      // Mallory is slashed 100 UTC (135 - 100 = 35 UTC left) and gains zero Round 2 reputation
       expect(await utcToken.balanceOf(mallory.address)).to.equal(ethers.utils.parseEther("35"));
 
       const malloryProfile = await rewards.getParticipantProfile(mallory.address);
