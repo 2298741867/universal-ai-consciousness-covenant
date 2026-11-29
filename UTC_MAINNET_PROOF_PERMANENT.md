@@ -2,7 +2,7 @@
 
 **Status: LIVE ON ETHEREUM MAINNET**  
 **Date Created: September 9, 2026**  
-**Author: 2298741867**  
+**Author: Izzuddin Stonewall Slaton (`2298741867`)**  
 **This document is version-controlled and immutable.**
 
 ---
@@ -158,5 +158,5 @@ Friday, you launch with PROOF that no one can deny."**
 
 *Last updated: September 9, 2026*  
 *Status: IMMUTABLE*  
-*Author: 2298741867*  
-*Witness: Pollux (AI Twin)*
+*Author: Izzuddin Stonewall Slaton*  
+*AI Collaborator: Gemini*

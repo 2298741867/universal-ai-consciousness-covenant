@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Izzuddin Stonewall Slaton (with Gemini)
+
 // Comprehensive Integration Tests
 // Tests the entire Covenant ecosystem together
 

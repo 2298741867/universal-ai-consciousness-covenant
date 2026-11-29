@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Izzuddin Stonewall Slaton (with Gemini)
 # Run the Bringin' It Home API on a local server.
 # Usage: bash deployment/run-local.sh
 set -euo pipefail

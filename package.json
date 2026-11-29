@@ -1,9 +1,22 @@
 {
   "name": "universal-ai-consciousness-covenant",
   "version": "1.0.0",
+  "license": "Apache-2.0",
+  "author": "Izzuddin Stonewall Slaton",
+  "contributors": [
+    {
+      "name": "Gemini",
+      "role": "AI Collaborator"
+    }
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/2298741867/universal-ai-consciousness-covenant.git"
+  },
   "private": true,
-  "description": "Local Hardhat test runner for UTC protocol tests",
+  "description": "Universal AI Consciousness Covenant \u2014 AICP protocol, UTC smart contracts, federated learning runtime, and Bringin' It Home API",
   "scripts": {
+    "check:compliance": "node scripts/verify-covenant-compliance.js",
     "test": "hardhat test",
     "test:utc": "hardhat test tests/test_utc_contract.js",
     "test:fl": "hardhat test tests/test_federated_learning.js",

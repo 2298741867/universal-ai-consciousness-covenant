@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Izzuddin Stonewall Slaton (with Gemini)
+
+name: Covenant CI & Apache-2.0 Guard
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify-and-test:
+    name: Apache-2.0 Guard, Smart Contracts & API Suite
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies cleanly
+        run: npm ci
+
+      - name: Verify Apache-2.0 license, Copyright 2026 & attribution integrity
+        run: npm run check:compliance
+
+      - name: Run Hardhat smart contract, AICP, mesh, FL & API tests
+        env:
+          JWT_SECRET: ci-test-jwt-secret-covenant-2026
+        run: npm test
+
+      - name: Run end-to-end Covenant ecosystem simulation
+        run: npm run demo:covenant

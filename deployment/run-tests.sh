@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Izzuddin Stonewall Slaton (with Gemini)
 # Run complete test suite for UTC Protocol
 
 echo "🔥 LAUNCHING COMPLETE TEST SUITE FOR UTC PROTOCOL"

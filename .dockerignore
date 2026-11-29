@@ -2,5 +2,10 @@ node_modules
 artifacts
 cache
 .git
+.firebase
+.venv
 **/.env
 app/bringin-it-home/data
+*.db
+*.db-wal
+*.db-shm

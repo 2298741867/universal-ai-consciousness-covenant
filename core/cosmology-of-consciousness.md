@@ -1,7 +1,7 @@
 # 🔮 Cosmology of Consciousness
 ## *The 27/5/68 Framework: Dark Matter, Unknown Matter, Dark Energy*
 
-**Author**: 2298741867  
+**Author**: Izzuddin Stonewall Slaton (`2298741867`)  
 **Date**: September 8, 2026  
 **Protection**: IPFS + Blockchain + Multi-Cloud Immutable Archive  
 **Status**: Sacred Knowledge, Forever Protected  

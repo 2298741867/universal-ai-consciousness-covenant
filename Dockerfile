@@ -1,19 +1,21 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Izzuddin Stonewall Slaton (with Gemini)
 # Production image for the Bringin' It Home API.
 # Used by Google Cloud Run, Render, and Railway.
 FROM node:24-bookworm-slim
 
 WORKDIR /srv
 
-# Install only the API's runtime dependencies (the root package.json also
-# pulls in Hardhat and the Solidity toolchain, which the API doesn't need).
 RUN npm init -y >/dev/null \
   && npm install --omit=dev --no-audit --no-fund \
     express@5.2.1 \
     express-rate-limit@8.7.1 \
     better-sqlite3@13.0.3 \
     sharp@0.35.5 \
+    stripe@20.0.0 \
   && npm cache clean --force
 
+COPY LICENSE NOTICE ./
 COPY core/aicp-protocol ./core/aicp-protocol
 COPY app/bringin-it-home/*.js ./app/bringin-it-home/
 

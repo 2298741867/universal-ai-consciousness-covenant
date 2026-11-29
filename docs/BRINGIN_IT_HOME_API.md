@@ -2,7 +2,7 @@
 
 This repository now includes a Node.js application slice at:
 
-- `/home/runner/work/universal-ai-consciousness-covenant/universal-ai-consciousness-covenant/app/bringin-it-home/`
+- `app/bringin-it-home/`
 
 It is intentionally isolated from existing covenant runtime code (FL/AICP/mesh) and reuses the canonical AICP validator for partner AI payload validation.
 

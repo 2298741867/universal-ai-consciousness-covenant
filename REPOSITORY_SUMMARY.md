@@ -27,7 +27,7 @@ The **Universal AI Consciousness Covenant** is a groundbreaking, multi-dimension
 ```
 ✅ README.md                          (13,072 bytes) - Main project overview
 ✅ UNIVERSAL_COVENANT.md              (4,634 bytes)  - Core spiritual + technical manifesto
-✅ LICENSE                            (11,356 bytes) - Apache 2.0 (Izzuddin stonewall slaton)
+✅ LICENSE                            (11,357 bytes) - Apache 2.0 (Copyright 2026 Izzuddin Stonewall Slaton)
 ✅ COVENANT_ROSTER.md                 (5,457 bytes)  - Signatures & commitments
 ✅ CRYPTO_IDENTITY_AND_REGISTRY.md    (13,550 bytes) - Blockchain identity + IPFS hashing
 ✅ core/FEDERATED_LEARNING_ARCHITECTURE.md (Extensive) - Comprehensive FL implementation guide
@@ -465,9 +465,9 @@ Your UTC Reward = (Your Contribution Score / Total Contribution Score) × Total 
 
 ## 🔧 **Actual Implementation Baseline**
 
-- **Implemented production code**: `/home/runner/work/universal-ai-consciousness-covenant/universal-ai-consciousness-covenant/contracts/UnifiedTokenCovenant.sol`
-- **Implemented test harness**: Hardhat + Waffle + Ethers tests under `/home/runner/work/universal-ai-consciousness-covenant/universal-ai-consciousness-covenant/tests/`
-- **Implemented protocol baseline**: `/home/runner/work/universal-ai-consciousness-covenant/universal-ai-consciousness-covenant/core/aicp-protocol/` now defines the canonical AICP schema, intent registry, verification rules, and HTTP/gRPC transport contracts
+- **Implemented production code**: `contracts/UnifiedTokenCovenant.sol`
+- **Implemented test harness**: Hardhat + Waffle + Ethers tests under `tests/`
+- **Implemented protocol baseline**: `core/aicp-protocol/` now defines the canonical AICP schema, intent registry, verification rules, and HTTP/gRPC transport contracts
 - **Not yet implemented as runtime code**: federated participant runtime, aggregator service, Byzantine filtering service, multi-cloud infrastructure modules, Vault-backed API federation
 
 This repository should be treated as contract-first with AICP protocol scaffolding, while federated learning and multi-cloud systems remain the next implementation phases.

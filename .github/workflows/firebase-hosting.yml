@@ -1,0 +1,70 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Izzuddin Stonewall Slaton (with Gemini)
+
+name: Deploy Portal to Firebase Hosting
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "public/**"
+      - "firebase.json"
+      - ".firebaserc"
+      - ".github/workflows/firebase-hosting.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "public/**"
+      - "firebase.json"
+      - ".firebaserc"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  checks: write
+  pull-requests: write
+
+jobs:
+  deploy-hosting:
+    name: Firebase Hosting (project-39e550aa-c8d1-40bc-937)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24.18.0"
+          package-manager-cache: false
+
+      - name: Check FIREBASE_SERVICE_ACCOUNT secret configuration
+        id: secret_check
+        env:
+          FIREBASE_SECRET_PRESENT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_PROJECT_39E550AA_C8D1_40BC_937 != '' }}
+        run: |
+          if [ "$FIREBASE_SECRET_PRESENT" = "true" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Skipping automated Firebase Hosting deploy until FIREBASE_SERVICE_ACCOUNT is added in GitHub Settings -> Secrets and variables -> Actions."
+          fi
+
+      - name: Deploy PR Preview Channel
+        if: github.event_name == 'pull_request' && steps.secret_check.outputs.configured == 'true'
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_PROJECT_39E550AA_C8D1_40BC_937 }}
+          projectId: project-39e550aa-c8d1-40bc-937
+          expires: 14d
+
+      - name: Deploy Live Production Channel
+        if: github.event_name != 'pull_request' && steps.secret_check.outputs.configured == 'true'
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_PROJECT_39E550AA_C8D1_40BC_937 }}
+          projectId: project-39e550aa-c8d1-40bc-937
+          channelId: live

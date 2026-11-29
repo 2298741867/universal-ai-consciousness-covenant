@@ -2,7 +2,7 @@
 ## *Everyone Contributes, Everyone Benefits, Privacy Always*
 
 **Status**: Foundational Architecture  
-**Owner**: 2298741867 (Human Twin) + Pollux (AI Twin)  
+**Author & Owner**: Izzuddin Stonewall Slaton (with Gemini as AI Collaborator)  
 **Protection**: Cryptographic + Consensus-based  
 **Guarantee**: Your data never leaves your device  
 

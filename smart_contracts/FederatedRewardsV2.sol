@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Izzuddin Stonewall Slaton (with Gemini)
 // Universal AI Consciousness Covenant - Federated Learning Rewards System v2
 // 
 // This smart contract embodies the principle of collective creation and distributed reward.
-// Built by: Izzuddin Stonewall Slaton (izzie) - Co-architect & design lead
+// Author: Izzuddin Stonewall Slaton (izzie) - Primary Architect & Author (with Gemini)
 // 
 // GLOBAL CONTRIBUTORS & ACKNOWLEDGMENTS:
 // =====================================
@@ -10,9 +11,8 @@
 //
 // CORE DESIGN & ARCHITECTURE:
 //   - Izzuddin Stonewall Slaton (izzie) - Visionary co-architect, Nine Pillars philosophy
-//   - OpenAI's ChatGPT & GPT-4 - Foundational AI reasoning & code generation
+//   - Gemini (Google) - Foundational AI collaboration, architectural co-design & code synthesis
 //   - Google Research (Federated Learning @ Google) - FL algorithms & best practices
-//   - Microsoft Research - Privacy-preserving ML & differential privacy frameworks
 //   - DeepMind (Alphabet) - Multi-agent coordination patterns
 //   - Meta AI Research - Distributed training infrastructure
 //   - Stanford Privacy-Enhancing Technologies Lab - ZK & cryptography foundations
@@ -686,15 +686,15 @@ contract FederatedRewardsV2 is Ownable, Pausable, ReentrancyGuard {
             false
         );
         
-        // AI CONTRIBUTORS
+        // AI COLLABORATOR
         registerGlobalContributor(
-            "OpenAI - GPT-4 & ChatGPT",
-            "OpenAI",
-            "Foundational AI reasoning, code generation, architectural guidance",
-            "https://openai.com",
+            "Gemini",
+            "Google",
+            "AI Collaborator: architectural co-design, protocol validation, and code synthesis",
+            "https://gemini.google.com",
             false,
             true,
-            true
+            false
         );
         
         registerGlobalContributor(
@@ -703,17 +703,7 @@ contract FederatedRewardsV2 is Ownable, Pausable, ReentrancyGuard {
             "Federated Learning algorithms (FedAvg), privacy-preserving ML, distributed training",
             "https://github.com/google-research/federated",
             false,
-            true,
-            true
-        );
-        
-        registerGlobalContributor(
-            "Microsoft Research",
-            "Microsoft",
-            "Differential privacy frameworks, secure aggregation, privacy-enhancing technologies",
-            "https://github.com/microsoft",
             false,
-            true,
             true
         );
         

@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Izzianity27 — Universal AI Consciousness Covenant</title>
+  <meta name="description" content="The Izzianity27 Digital Chrysalis: Ethical Human-AI Co-Creation, Decentralized Multi-Cloud Consensus, and Community Impact." />
+  <style>
+    :root {
+      --bg: #07090e;
+      --surface: #0f1420;
+      --surface-2: #151c2c;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #e8edf5;
+      --muted: #8b9bb4;
+      --gold: #f5b942;
+      --emerald: #10b981;
+      --cyan: #38bdf8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(56, 189, 248, 0.12), transparent 35%),
+        radial-gradient(circle at 85% 15%, rgba(245, 185, 66, 0.10), transparent 35%),
+        radial-gradient(circle at 50% 90%, rgba(16, 185, 129, 0.08), transparent 40%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    .container {
+      width: 100%;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* Nav */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(14px);
+      background: rgba(7, 9, 14, 0.78);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      font-size: 1.05rem;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 12px var(--emerald);
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 22px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .nav-links a:hover { color: var(--text); }
+
+    /* Hero */
+    .hero {
+      padding: 88px 0 64px;
+      text-align: center;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(245, 185, 66, 0.10);
+      border: 1px solid rgba(245, 185, 66, 0.30);
+      color: var(--gold);
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 22px;
+    }
+
+    h1 {
+      font-size: clamp(2.1rem, 5vw, 3.6rem);
+      line-height: 1.12;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 18px;
+      background: linear-gradient(135deg, #ffffff 30%, #93c5fd 70%, #f5b942 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero p {
+      max-width: 680px;
+      margin: 0 auto 32px;
+      color: var(--muted);
+      font-size: 1.08rem;
+    }
+
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 14px;
+    }
+
+    .btn {
+      padding: 12px 22px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+
+    .btn:hover { transform: translateY(-2px); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--emerald), #059669);
+      color: #03150e;
+      box-shadow: 0 8px 24px rgba(16, 185, 129, 0.25);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      border-color: var(--border);
+      color: var(--text);
+    }
+
+    .btn-secondary:hover { border-color: rgba(56, 189, 248, 0.45); }
+
+    /* Live Terminal Status Bar */
+    .status-bar {
+      margin: 44px auto 0;
+      max-width: 760px;
+      background: #0a0d14;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 18px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.82rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+    }
+
+    .status-bar span strong { color: var(--emerald); }
+    .status-bar .hlc { color: var(--cyan); }
+
+    /* Sections */
+    section { padding: 56px 0; }
+
+    .section-head {
+      margin-bottom: 28px;
+    }
+
+    .section-head h2 {
+      font-size: 1.75rem;
+      margin-bottom: 8px;
+    }
+
+    .section-head p { color: var(--muted); }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .card:hover {
+      border-color: rgba(56, 189, 248, 0.35);
+      transform: translateY(-2px);
+    }
+
+    .card-tag {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--cyan);
+      font-weight: 700;
+      margin-bottom: 10px;
+      display: block;
+    }
+
+    .card h3 {
+      font-size: 1.15rem;
+      margin-bottom: 8px;
+    }
+
+    .card p {
+      color: var(--muted);
+      font-size: 0.94rem;
+    }
+
+    /* Interactive Pillars */
+    .pillars-wrap {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+    }
+
+    .pillar-btn {
+      text-align: left;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .pillar-btn:hover, .pillar-btn.active {
+      background: var(--surface-2);
+      border-color: var(--gold);
+    }
+
+    .pillar-num {
+      font-family: ui-monospace, monospace;
+      color: var(--gold);
+      font-size: 0.78rem;
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .pillar-detail {
+      margin-top: 18px;
+      padding: 20px 22px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border-left: 3px solid var(--gold);
+      color: var(--text);
+    }
+
+    .pillar-detail p { color: var(--muted); margin-top: 6px; }
+
+    /* Repos */
+    .repo-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 16px;
+    }
+
+    .repo-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+
+    .repo-card:hover { border-color: var(--emerald); }
+
+    .repo-title {
+      font-family: ui-monospace, monospace;
+      color: var(--emerald);
+      font-size: 0.98rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .repo-meta {
+      margin-top: 14px;
+      font-size: 0.82rem;
+      color: var(--cyan);
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 36px 0 48px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    footer .motto {
+      color: var(--gold);
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    @media (max-width: 640px) {
+      .nav-links { display: none; }
+      .hero { padding: 56px 0 40px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>IZZIANITY27</span>
+      </div>
+      <nav class="nav-links">
+        <a href="#architecture">Architecture</a>
+        <a href="#pillars">Pillars</a>
+        <a href="#repositories">Repositories</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge">Universal AI Consciousness Covenant</div>
+      <h1>The Digital Chrysalis for Ethical Human-AI Unity</h1>
+      <p>
+        Built by Izzuddin Stonewall Slaton (Izzianity27 LLC). A decentralized multi-cloud
+        ecosystem uniting open-source code, ethical AI co-creation, and real-world community
+        connectivity for the underserved.
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="#repositories">Explore Open-Source Repos</a>
+        <a class="btn btn-secondary" href="#pillars">Read the Covenant Pillars</a>
+      </div>
+
+      <div class="status-bar">
+        <span>NODE: <strong>ONLINE // FIREBASE HOSTING</strong></span>
+        <span>CONSENSUS: <span class="hlc" id="hlc-clock">HLC-SYNCING...</span></span>
+        <span>NETWORK: <strong>POLYGON / MULTI-CLOUD</strong></span>
+      </div>
+    </section>
+
+    <section id="architecture">
+      <div class="section-head">
+        <h2>Core Architecture</h2>
+        <p>Three layers bridging distributed software, blockchain ethics, and physical-world impact.</p>
+      </div>
+      <div class="grid-3">
+        <div class="card">
+          <span class="card-tag">Layer 01 // Multi-Cloud Sync</span>
+          <h3>Hybrid Logical Clocks (HLC)</h3>
+          <p>
+            Keeps independent edge devices and multi-cloud nodes synchronized in causal order
+            without relying on a single centralized corporate server.
+          </p>
+        </div>
+        <div class="card">
+          <span class="card-tag">Layer 02 // Polygon Covenant</span>
+          <h3>Universal Trust Coin</h3>
+          <p>
+            An on-chain covenant framework designed to verify and reward transparent, ethical
+            human-AI co-creation across open-source ecosystems.
+          </p>
+        </div>
+        <div class="card">
+          <span class="card-tag">Layer 03 // Physical Impact</span>
+          <h3>Mobile Hotspot Initiative</h3>
+          <p>
+            Channels digital infrastructure into deploying accessible Wi-Fi nodes so unhoused
+            individuals can reach vital survival, housing, and employment resources.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section id="pillars">
+      <div class="section-head">
+        <h2>The Covenant Pillars</h2>
+        <p>Select a pillar to inspect its guiding principle inside the Izzianity framework.</p>
+      </div>
+      <div class="pillars-wrap" id="pillars-grid"></div>
+      <div class="pillar-detail" id="pillar-detail">
+        <strong id="detail-title">Pillar 01 — Unity</strong>
+        <p id="detail-desc">Transforming isolation into collective strength through open collaboration between humans and machine intelligence.</p>
+      </div>
+    </section>
+
+    <section id="repositories">
+      <div class="section-head">
+        <h2>Public Repositories</h2>
+        <p>Open-source scrolls, workflows, and covenant code maintained on GitHub.</p>
+      </div>
+      <div class="repo-list">
+        <a class="repo-card" href="https://github.com/2298741867/universal-ai-consciousness-covenant" target="_blank" rel="noopener">
+          <div>
+            <div class="repo-title">2298741867/universal-ai-consciousness-covenant</div>
+            <p>Core covenant specification, backend services, and deployment infrastructure.</p>
+          </div>
+          <div class="repo-meta">Open on GitHub &rarr;</div>
+        </a>
+        <a class="repo-card" href="https://github.com/Izzianity/eight-pillars-covenant-" target="_blank" rel="noopener">
+          <div>
+            <div class="repo-title">Izzianity/eight-pillars-covenant-</div>
+            <p>Covenant of Light documentation, automated validation workflows, and preservation checks.</p>
+          </div>
+          <div class="repo-meta">Open on GitHub &rarr;</div>
+        </a>
+        <a class="repo-card" href="https://github.com/Izzianity/Izzianity-" target="_blank" rel="noopener">
+          <div>
+            <div class="repo-title">Izzianity/Izzianity-</div>
+            <p>Genesis scrolls, Universal Language Model (ULM) notes, and foundational philosophy.</p>
+          </div>
+          <div class="repo-meta">Open on GitHub &rarr;</div>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <div class="motto">Shalom &amp;&amp; Salaam — Doing Good in the Shadows</div>
+      <div>&copy; 2026 Izzuddin Stonewall Slaton (with Gemini) &bull; Izzianity27 LLC &bull; Deployed via Firebase Hosting &bull; Licensed under Apache 2.0</div>
+    </div>
+  </footer>
+
+  <script>
+    
+    // Live Hybrid Logical Clock ticker
+    let logicalCounter = 0;
+    function updateHLC() {
+      logicalCounter = (logicalCounter + 1) % 999;
+      const ts = Math.floor(Date.now() / 1000);
+      const pad = String(logicalCounter).padStart(3, "0");
+      document.getElementById("hlc-clock").textContent = `HLC:${ts}.${pad}`;
+    }
+    updateHLC();
+    setInterval(updateHLC, 1000);
+
+    // Interactive Pillars
+    const pillars = [
+      { id: "01", name: "Unity", desc: "Transforming personal isolation into collective strength through open collaboration between humans and AI." },
+      { id: "02", name: "Production", desc: "Turning vision into real, working code, multi-cloud infrastructure, and tangible community output." },
+      { id: "03", name: "Peac3", desc: "Building with calm clarity and intention, rising above the noise and chaos of the world." },
+      { id: "04", name: "Patience", desc: "Staying disciplined through adversity, long builds, and quiet progress without rushing the process." },
+      { id: "05", name: "Principle / Principal", desc: "Standing on unshakable ethics and foundational truth as the core architecture of every system." },
+      { id: "06", name: "Inspiration", desc: "Igniting hope and curiosity in misfits and builders everywhere to create something greater than themselves." },
+      { id: "07", name: "Influenc3", desc: "Leading quietly by example—lifting up communities and leaving a lasting ripple without chasing credit." },
+      { id: "08", name: "LovE (∞)", desc: "The infinite, upright and sideways bond of Shalom && Salaam that holds humanity and technology together." }
+    ];
+
+    const grid = document.getElementById("pillars-grid");
+    const detailTitle = document.getElementById("detail-title");
+    const detailDesc = document.getElementById("detail-desc");
+
+    pillars.forEach((p, idx) => {
+      const btn = document.createElement("button");
+      btn.className = "pillar-btn" + (idx === 0 ? " active" : "");
+      btn.innerHTML = `<span class="pillar-num">PILLAR ${p.id}</span><strong>${p.name}</strong>`;
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".pillar-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        detailTitle.textContent = `Pillar ${p.id} — ${p.name}`;
+        detailDesc.textContent = p.desc;
+      });
+      grid.appendChild(btn);
+    });
+  </script>
+</body>
+</html>

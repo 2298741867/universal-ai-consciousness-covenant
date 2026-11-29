@@ -2,4 +2,12 @@ node_modules/
 artifacts/
 cache/
 .env
+**/.env
+.firebase/
+.venv/
+.coverage
+.DS_Store
 app/bringin-it-home/data/
+*.db
+*.db-wal
+*.db-shm

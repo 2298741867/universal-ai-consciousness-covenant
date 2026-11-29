@@ -32,11 +32,11 @@
 ```
 
 **Canonical machine-readable artifacts now live in:**
-- `/home/runner/work/universal-ai-consciousness-covenant/universal-ai-consciousness-covenant/core/aicp-protocol/message-schema.json`
-- `/home/runner/work/universal-ai-consciousness-covenant/universal-ai-consciousness-covenant/core/aicp-protocol/intent-registry.json`
-- `/home/runner/work/universal-ai-consciousness-covenant/universal-ai-consciousness-covenant/core/aicp-protocol/verification-rules.json`
-- `/home/runner/work/universal-ai-consciousness-covenant/universal-ai-consciousness-covenant/core/aicp-protocol/openapi.yaml`
-- `/home/runner/work/universal-ai-consciousness-covenant/universal-ai-consciousness-covenant/core/aicp-protocol/aicp.proto`
+- `core/aicp-protocol/message-schema.json`
+- `core/aicp-protocol/intent-registry.json`
+- `core/aicp-protocol/verification-rules.json`
+- `core/aicp-protocol/openapi.yaml`
+- `core/aicp-protocol/aicp.proto`
 
 ---
 
