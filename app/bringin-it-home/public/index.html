@@ -10,6 +10,14 @@
 <title>Bringin' It Home — UTC Web App</title>
 <style>
   :root {
+    --color-brand-light: oklch(45% 0.23 270);
+    --color-brand-dark: oklch(85% 0.15 210);
+    --color-brand-text-light: white;
+    --color-brand-text-dark: oklch(40% 0.23 270);
+
+    --color-brand: light-dark(var(--color-brand-light), var(--color-brand-dark));
+    --color-brand-text: light-dark(var(--color-brand-text-light), var(--color-brand-text-dark));
+
     /* MANDATORY: Automatically adapt native UI to user system preferences */
     color-scheme: light dark;
     --bg: light-dark(#f4f6fb, #0b0f1a);
@@ -19,7 +27,7 @@
     --border: light-dark(#d5dceb, #232c4a);
     --input-border: light-dark(#c3cde2, #2c3658);
     --header-bg: light-dark(rgba(255, 255, 255, 0.8), rgba(11, 15, 26, 0.7));
-    --accent: light-dark(#5b3df5, #7c5cff);
+    --accent: var(--color-brand);
     --accent2: light-dark(#008a6c, #00d4a6);
     --text: light-dark(#121826, #e8ecf8);
     --muted: light-dark(#525f7a, #8b94b0);
@@ -60,8 +68,13 @@
   input:focus, textarea:focus { border-color: var(--accent); }
   button {
     padding: 10px 16px; border-radius: 8px; border: none; cursor: pointer;
-    background: var(--accent); color: #fff; font-weight: 600; font-size: 14px;
+    background-color: var(--color-brand); color: var(--color-brand-text); font-weight: 600; font-size: 14px;
     transition: filter .15s ease;
+  }
+  button.primary {
+    /* These automatically adapt to color scheme */
+    background-color: var(--color-brand);
+    color: var(--color-brand-text);
   }
   button:hover { filter: brightness(1.15); }
   button.ghost { background: transparent; border: 1px solid var(--input-border); color: var(--text); }
@@ -71,7 +84,7 @@
   .row > * { flex: 1; min-width: 140px; }
   .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
   .tabs button { background: var(--panel2); color: var(--muted); border: 1px solid var(--input-border); }
-  .tabs button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .tabs button.active { background-color: var(--color-brand); color: var(--color-brand-text); border-color: var(--color-brand); }
   .balance { font-size: 34px; font-weight: 800; color: var(--accent2); }
   table { width: 100%; border-collapse: collapse; font-size: 13px; }
   th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); }
