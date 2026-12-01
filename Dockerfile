@@ -6,8 +6,8 @@ FROM node:24-bookworm-slim
 
 WORKDIR /srv
 
-COPY package.json ./
-RUN npm install --omit=dev --no-audit --no-fund \
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --no-audit --no-fund \
   && npm cache clean --force
 
 COPY LICENSE NOTICE ./
