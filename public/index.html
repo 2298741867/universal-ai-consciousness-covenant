@@ -3,19 +3,23 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- MANDATORY: Declare support for both light and dark themes -->
+  <meta name="color-scheme" content="light dark" />
   <title>Izzianity27 — Universal AI Consciousness Covenant</title>
   <meta name="description" content="The Izzianity27 Digital Chrysalis: Ethical Human-AI Co-Creation, Decentralized Multi-Cloud Consensus, and Community Impact." />
   <style>
     :root {
-      --bg: #07090e;
-      --surface: #0f1420;
-      --surface-2: #151c2c;
-      --border: rgba(255, 255, 255, 0.08);
-      --text: #e8edf5;
-      --muted: #8b9bb4;
-      --gold: #f5b942;
-      --emerald: #10b981;
-      --cyan: #38bdf8;
+      /* MANDATORY: Automatically adapt native UI to user system preferences */
+      color-scheme: light dark;
+      --bg: light-dark(#f6f8fc, #07090e);
+      --surface: light-dark(#ffffff, #0f1420);
+      --surface-2: light-dark(#edf1f8, #151c2c);
+      --border: light-dark(rgba(15, 23, 42, 0.12), rgba(255, 255, 255, 0.08));
+      --text: light-dark(#101828, #e8edf5);
+      --muted: light-dark(#475467, #8b9bb4);
+      --gold: light-dark(#b47800, #f5b942);
+      --emerald: light-dark(#047857, #10b981);
+      --cyan: light-dark(#0284c7, #38bdf8);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
