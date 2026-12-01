@@ -4,6 +4,7 @@
 "use strict";
 
 const crypto = require("crypto");
+const path = require("path");
 const express = require("express");
 const { rateLimit } = require("express-rate-limit");
 const { validateAICPMessage } = require("../../core/aicp-protocol");
@@ -227,6 +228,7 @@ function createApp(options = {}) {
   });
   app.post("/rewards/stripe/webhook", express.raw({ type: "application/json", limit: "1mb" }), rewards.webhook);
   app.use(express.json({ limit: "8mb" }));
+  app.use(express.static(path.join(__dirname, "public")));
   app.use("/auth", authLimiter);
   app.use("/partner", partnerLimiter);
   app.use("/admin", adminLimiter);

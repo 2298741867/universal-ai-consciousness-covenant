@@ -551,23 +551,11 @@ contract FederatedRewardsV2 is Ownable, Pausable, ReentrancyGuard {
             return;
         }
 
-        uint256[] memory accuracies = new uint256[](verifiedCount);
-        uint256 accuracyIndex = 0;
-        for (uint256 i = 0; i < participants.length; i++) {
-            Contribution storage c = contributions[roundId][participants[i]];
-            if (c.verified) {
-                accuracies[accuracyIndex] = c.modelAccuracy;
-                accuracyIndex++;
-            }
-        }
-
-        uint256 medianAccuracy = _findMedian(accuracies);
-        uint256 toleranceWindow = (medianAccuracy * 20) / 100; // ±20% tolerance
-        uint256 lowerBound = medianAccuracy > toleranceWindow ? medianAccuracy - toleranceWindow : 0;
-        uint256 upperBound = medianAccuracy + toleranceWindow;
-        if (upperBound > 10000) {
-            upperBound = 10000;
-        }
+        (
+            uint256 medianAccuracy,
+            uint256 lowerBound,
+            uint256 upperBound
+        ) = _computeRoundAccuracyBounds(roundId, verifiedCount);
 
         require(
             accuracyThresholds.length == 0 || accuracyThresholds.length == 2,
@@ -580,73 +568,25 @@ contract FederatedRewardsV2 is Ownable, Pausable, ReentrancyGuard {
             );
         }
 
-        uint256 rewardPoolPerParticipant = rewardPolicy.baseRewardPerRound;
         uint256 earlyCutoff = (verifiedCount + 3) / 4; // Ceiling of top 25% verified contributors
         uint256 verifiedSeen = 0;
 
         for (uint256 i = 0; i < participants.length; i++) {
             address participant = participants[i];
-            Contribution storage contribution = contributions[roundId][participant];
-
-            if (!contribution.verified) {
+            if (!contributions[roundId][participant].verified) {
                 continue;
             }
 
-            uint256 currentVerifiedRank = verifiedSeen;
-            verifiedSeen++;
-
-            uint256 accuracy = contribution.modelAccuracy;
-            bool isOutlier = (accuracy < lowerBound) || (accuracy > upperBound);
-
-            if (isOutlier) {
-                contribution.verified = false;
-                uint256 targetSlash = (rewardPoolPerParticipant * rewardPolicy.byzantineAdversarialPenalty) / 1000;
-                uint256 actualSlashed = utcToken.slashForByzantine(participant, targetSlash, roundId);
-                emit ByzantineParticipantDetected(roundId, participant, actualSlashed);
-                byzantineEvents.push(ByzantineDetection({
-                    roundId: roundId,
-                    maliciousParticipant: participant,
-                    evidence: keccak256(abi.encodePacked(roundId, participant, accuracy, medianAccuracy)),
-                    slashAmount: actualSlashed,
-                    confirmed: true
-                }));
-                continue;
-            }
-
-            ParticipantProfile storage profile = participantProfiles[participant];
-            profile.totalContributions++;
-            profile.roundsParticipated++;
-
-            uint256 rewardAmount = rewardPoolPerParticipant;
-            if (accuracy > 9000) {
-                rewardAmount += rewardPolicy.accuracyBonus;
-            }
-            if (contribution.isPrivacyPreserving) {
-                rewardAmount += rewardPolicy.privacyBudgetBonus;
-            }
-            if (currentVerifiedRank < earlyCutoff) {
-                rewardAmount += rewardPolicy.earlyParticipationBonus;
-            }
-
-            contribution.rewardAmount = rewardAmount;
-            round.totalRewardPool += rewardAmount;
-
-            utcToken.mintForContribution(
-                participant,
-                rewardAmount,
-                "FederatedLearning",
-                roundId
-            );
-
-            profile.totalRewardsEarned += rewardAmount;
-
-            emit ContributionVerified(
+            _settleVerifiedContribution(
                 roundId,
                 participant,
-                true,
-                contribution.attestationProof,
-                rewardAmount
+                verifiedSeen,
+                earlyCutoff,
+                medianAccuracy,
+                lowerBound,
+                upperBound
             );
+            verifiedSeen++;
         }
 
         round.finalized = true;
@@ -655,6 +595,94 @@ contract FederatedRewardsV2 is Ownable, Pausable, ReentrancyGuard {
             roundId,
             round.totalRewardPool,
             round.modelHashIPFS
+        );
+    }
+
+    function _computeRoundAccuracyBounds(
+        uint256 roundId,
+        uint256 verifiedCount
+    ) internal view returns (uint256 medianAccuracy, uint256 lowerBound, uint256 upperBound) {
+        address[] storage participants = roundParticipants[roundId];
+        uint256[] memory accuracies = new uint256[](verifiedCount);
+        uint256 accuracyIndex = 0;
+        for (uint256 i = 0; i < participants.length; i++) {
+            Contribution storage c = contributions[roundId][participants[i]];
+            if (c.verified) {
+                accuracies[accuracyIndex] = c.modelAccuracy;
+                accuracyIndex++;
+            }
+        }
+
+        medianAccuracy = _findMedian(accuracies);
+        uint256 toleranceWindow = (medianAccuracy * 20) / 100; // ±20% tolerance
+        lowerBound = medianAccuracy > toleranceWindow ? medianAccuracy - toleranceWindow : 0;
+        upperBound = medianAccuracy + toleranceWindow;
+        if (upperBound > 10000) {
+            upperBound = 10000;
+        }
+    }
+
+    function _settleVerifiedContribution(
+        uint256 roundId,
+        address participant,
+        uint256 currentVerifiedRank,
+        uint256 earlyCutoff,
+        uint256 medianAccuracy,
+        uint256 lowerBound,
+        uint256 upperBound
+    ) internal {
+        Contribution storage contribution = contributions[roundId][participant];
+        uint256 rewardPoolPerParticipant = rewardPolicy.baseRewardPerRound;
+        uint256 accuracy = contribution.modelAccuracy;
+
+        if ((accuracy < lowerBound) || (accuracy > upperBound)) {
+            contribution.verified = false;
+            uint256 targetSlash = (rewardPoolPerParticipant * rewardPolicy.byzantineAdversarialPenalty) / 1000;
+            uint256 actualSlashed = utcToken.slashForByzantine(participant, targetSlash, roundId);
+            emit ByzantineParticipantDetected(roundId, participant, actualSlashed);
+            byzantineEvents.push(ByzantineDetection({
+                roundId: roundId,
+                maliciousParticipant: participant,
+                evidence: keccak256(abi.encodePacked(roundId, participant, accuracy, medianAccuracy)),
+                slashAmount: actualSlashed,
+                confirmed: true
+            }));
+            return;
+        }
+
+        ParticipantProfile storage profile = participantProfiles[participant];
+        profile.totalContributions++;
+        profile.roundsParticipated++;
+
+        uint256 rewardAmount = rewardPoolPerParticipant;
+        if (accuracy > 9000) {
+            rewardAmount += rewardPolicy.accuracyBonus;
+        }
+        if (contribution.isPrivacyPreserving) {
+            rewardAmount += rewardPolicy.privacyBudgetBonus;
+        }
+        if (currentVerifiedRank < earlyCutoff) {
+            rewardAmount += rewardPolicy.earlyParticipationBonus;
+        }
+
+        contribution.rewardAmount = rewardAmount;
+        federatedRounds[roundId].totalRewardPool += rewardAmount;
+
+        utcToken.mintForContribution(
+            participant,
+            rewardAmount,
+            "FederatedLearning",
+            roundId
+        );
+
+        profile.totalRewardsEarned += rewardAmount;
+
+        emit ContributionVerified(
+            roundId,
+            participant,
+            true,
+            contribution.attestationProof,
+            rewardAmount
         );
     }
 
