@@ -3,21 +3,47 @@
 
 "use strict";
 
+const zlib = require("zlib");
 const { expect } = require("chai");
 const request = require("supertest");
-const sharp = require("sharp");
 const { createApp } = require("../app/bringin-it-home/app");
 
-async function makeBase64Image(color = { r: 120, g: 10, b: 200, alpha: 1 }) {
-  const image = await sharp({
-    create: {
-      width: 2,
-      height: 2,
-      channels: 4,
-      background: color
+function crc32(buf) {
+  let crc = 0xffffffff;
+  for (let i = 0; i < buf.length; i += 1) {
+    crc ^= buf[i];
+    for (let bit = 0; bit < 8; bit += 1) {
+      crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
     }
-  }).png().toBuffer();
-  return image.toString("base64");
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function pngChunk(type, data) {
+  const typeBuf = Buffer.from(type, "ascii");
+  const lenBuf = Buffer.alloc(4);
+  lenBuf.writeUInt32BE(data.length, 0);
+  const crcBuf = Buffer.alloc(4);
+  crcBuf.writeUInt32BE(crc32(Buffer.concat([typeBuf, data])), 0);
+  return Buffer.concat([lenBuf, typeBuf, data, crcBuf]);
+}
+
+async function makeBase64Image(color = { r: 120, g: 10, b: 200, alpha: 1 }, metadataText = null) {
+  const signature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(2, 0); // width
+  ihdr.writeUInt32BE(2, 4); // height
+  ihdr[8] = 8; // bit depth
+  ihdr[9] = 6; // color type RGBA
+  const alphaByte = Math.round((color.alpha ?? 1) * 255);
+  const row = Buffer.from([0, color.r, color.g, color.b, alphaByte, color.r, color.g, color.b, alphaByte]);
+  const idat = zlib.deflateSync(Buffer.concat([row, row]));
+  const chunks = [signature, pngChunk("IHDR", ihdr)];
+  if (metadataText) {
+    chunks.push(pngChunk("tEXt", Buffer.from(`Comment\0${metadataText}`, "latin1")));
+  }
+  chunks.push(pngChunk("IDAT", idat), pngChunk("IEND", Buffer.alloc(0)));
+  return Buffer.concat(chunks).toString("base64");
 }
 
 describe("Bringin' It Home API", function () {
@@ -67,7 +93,9 @@ describe("Bringin' It Home API", function () {
   });
 
   afterEach(function () {
-    app.locals.db.close();
+    if (app?.locals?.db?.open) {
+      app.locals.db.close();
+    }
   });
 
   it("registers/login users and returns structured validation errors", async function () {
@@ -227,5 +255,58 @@ describe("Bringin' It Home API", function () {
       .expect(200);
     expect(audit.body.logs.length).to.be.greaterThan(1);
     expect(audit.body.logs.some((item) => item.outcome === "denied")).to.equal(true);
+  });
+
+  it("hardens input validation, metadata stripping, pagination, and malformed JSON", async function () {
+    const malformed = await api
+      .post("/auth/login")
+      .set("Content-Type", "application/json")
+      .send("{bad json")
+      .expect(400);
+    expect(malformed.body.code).to.equal("VALIDATION_ERROR");
+
+    const ledger = await api
+      .get("/me/ledger?page=abc&pageSize=xyz")
+      .set("Authorization", userToken)
+      .expect(200);
+    expect(ledger.body.page).to.equal(1);
+    expect(ledger.body.pageSize).to.equal(20);
+
+    await api
+      .post("/posts")
+      .set("Authorization", userToken)
+      .send({ caption: "bad", imageBase64: Buffer.from("not-an-image").toString("base64"), idempotencyKey: "bad-img" })
+      .expect(400);
+
+    const withMeta = await makeBase64Image({ r: 10, g: 20, b: 30, alpha: 1 }, "GPS:secret-location");
+    const created = await api
+      .post("/posts")
+      .set("Authorization", userToken)
+      .send({ caption: "clean", imageBase64: withMeta, idempotencyKey: "meta-1" })
+      .expect(201);
+    const imgRes = await api
+      .get(`/posts/${created.body.id}/image`)
+      .set("Authorization", userToken)
+      .expect(200);
+    expect(Buffer.from(imgRes.body).toString("latin1")).to.not.include("GPS:secret-location");
+
+    const partner = await api
+      .post("/admin/partners")
+      .set("Authorization", adminToken)
+      .send({ name: "beta-ai", kind: "ai", status: "active" })
+      .expect(201);
+
+    await api
+      .post(`/admin/partners/${partner.body.id}/keys`)
+      .set("Authorization", adminToken)
+      .send({ expiresInDays: -5 })
+      .expect(400);
+
+    const scopesRes = await api
+      .patch(`/admin/partners/${partner.body.id}/scopes`)
+      .set("Authorization", adminToken)
+      .send({ scopes: ["tracks:read", "tracks:read"] })
+      .expect(200);
+    expect(scopesRes.body.scopes).to.deep.equal(["tracks:read"]);
   });
 });

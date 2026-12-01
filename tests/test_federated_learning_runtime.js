@@ -78,6 +78,22 @@ describe("Federated Learning Runtime", function () {
       return aggregator;
     }
 
+    it("rejects updates before a round is started and duplicate submissions in the same round", function () {
+      const aggregator = new FederatedAggregator();
+      aggregator.registerParticipant("p1");
+
+      expect(() =>
+        aggregator.submitUpdate({ participantId: "p1", roundId: 0, gradients: [0.1] })
+      ).to.throw("No active round. Call startRound() first.");
+
+      aggregator.startRound();
+      aggregator.submitUpdate({ participantId: "p1", roundId: 1, gradients: [0.1] });
+
+      expect(() =>
+        aggregator.submitUpdate({ participantId: "p1", roundId: 1, gradients: [0.2] })
+      ).to.throw("Participant has already submitted an update for this round.");
+    });
+
     it("rejects unregistered participants", function () {
       const aggregator = new FederatedAggregator();
       aggregator.startRound();

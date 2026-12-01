@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Izzuddin Stonewall Slaton (with Gemini)
-pragma solidity ^0.8.0;
+pragma solidity ^0.8.20;
 
 /**
  * @title FederatedRewards v2
@@ -13,15 +13,13 @@ pragma solidity ^0.8.0;
  * Pure Pipeline: Device → Verification → Reward → Blockchain → User
  */
 
-pragma experimental ABIEncoderV2;
-
 contract FederatedRewards {
     
     // ========================================================================
     // STATE VARIABLES
     // ========================================================================
     
-    address public constant COVENANT = 0x2298741867AbCdEf7F3c2b1a9D8e7f6C5b4a3D2e;
+    address public constant COVENANT = 0x2298741867abcDeF7f3C2B1A9D8e7f6C5B4a3d2E;
     
     // UTC Token (non-transferable, for user's benefit only)
     string public constant TOKEN_NAME = "Unified Token Covenant";
@@ -292,7 +290,7 @@ contract FederatedRewards {
      */
     function verifyGradientByReputation(
         address _participant,
-        bytes32 _gradientHash,
+        bytes32,
         uint256 _declaredQuality
     ) internal returns (uint256 effectiveWeight) {
         
@@ -393,7 +391,7 @@ contract FederatedRewards {
     function flagForInvestigation(
         address _participant,
         bytes32 _gradientHash,
-        string calldata _reason
+        string memory _reason
     ) internal {
         AnomalyFlag storage flag = anomalies[_participant][_gradientHash];
         flag.exists = true;
@@ -447,7 +445,7 @@ contract FederatedRewards {
     function verifyEvidence(
         bytes calldata _evidence,
         string calldata _evidenceType
-    ) internal view returns (bool) {
+    ) internal pure returns (bool) {
         
         // Simplified verification
         if (keccak256(bytes(_evidenceType)) == keccak256(bytes("NETWORK_LOGS"))) {
@@ -634,6 +632,7 @@ contract FederatedRewards {
         require(totalWeight > 0, "No contributions to reward");
         
         // Distribute proportionally
+        uint256 distributed = 0;
         for (uint i = 0; i < _participants.length; i++) {
             address participant = _participants[i];
             uint256 weight = _effectiveWeights[i];
@@ -654,6 +653,7 @@ contract FederatedRewards {
             
             contributionHistory[participant].push(record);
             utcEarned[participant] += reward;
+            distributed += reward;
             
             emit RewardDistributed(
                 participant,
@@ -663,7 +663,7 @@ contract FederatedRewards {
             );
         }
         
-        totalUTCDistributed += utcPoolPerRound;
+        totalUTCDistributed += distributed;
     }
     
     /**
@@ -758,9 +758,9 @@ contract FederatedRewards {
      * @dev Real implementation would use ecrecover
      */
     function verifySignature(
-        bytes32 _messageHash,
+        bytes32,
         bytes calldata _signature,
-        address _expectedSigner
+        address
     ) internal pure returns (bool) {
         // Simplified: real impl would use ecrecover
         // For now, accept any signature with correct length
@@ -777,7 +777,7 @@ contract FederatedRewards {
         return empty;
     }
     
-    function getParticipantFlags(address _participant) internal view returns (bytes32[] memory) {
+    function getParticipantFlags(address) internal pure returns (bytes32[] memory) {
         // Placeholder: real impl would track flags per participant
         bytes32[] memory empty = new bytes32[](0);
         return empty;

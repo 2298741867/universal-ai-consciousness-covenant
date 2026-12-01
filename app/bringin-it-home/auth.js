@@ -23,17 +23,35 @@ function hashPassword(password) {
 }
 
 function verifyPassword(password, encoded) {
+  if (typeof password !== "string") {
+    return false;
+  }
   const parts = String(encoded || "").split("$");
   if (parts.length !== 5 || parts[0] !== "pbkdf2") {
     return false;
   }
   const [, digest, iterationsRaw, salt, originalHash] = parts;
   const iterations = Number(iterationsRaw);
-  if (!iterations || !salt || !originalHash) {
+  if (
+    !Number.isInteger(iterations) ||
+    iterations <= 0 ||
+    !salt ||
+    !originalHash ||
+    originalHash.length % 2 !== 0 ||
+    !/^[0-9a-f]+$/i.test(originalHash)
+  ) {
     return false;
   }
-  const derived = crypto.pbkdf2Sync(password, salt, iterations, Buffer.from(originalHash, "hex").length, digest).toString("hex");
-  return crypto.timingSafeEqual(Buffer.from(derived, "hex"), Buffer.from(originalHash, "hex"));
+  const expectedBuf = Buffer.from(originalHash, "hex");
+  if (expectedBuf.length === 0) {
+    return false;
+  }
+  try {
+    const derivedBuf = crypto.pbkdf2Sync(password, salt, iterations, expectedBuf.length, digest);
+    return crypto.timingSafeEqual(derivedBuf, expectedBuf);
+  } catch (_error) {
+    return false;
+  }
 }
 
 function signJwt(payload, secret, expiresInSeconds = 60 * 60 * 24) {
@@ -53,6 +71,15 @@ function verifyJwt(token, secret) {
     return null;
   }
   const [header, payload, signature] = parts;
+  let parsedHeader;
+  try {
+    parsedHeader = JSON.parse(base64UrlDecode(header));
+  } catch (_error) {
+    return null;
+  }
+  if (!parsedHeader || parsedHeader.alg !== "HS256" || parsedHeader.typ !== "JWT") {
+    return null;
+  }
   const signingInput = `${header}.${payload}`;
   const expected = crypto.createHmac("sha256", secret).update(signingInput).digest("base64url");
   if (Buffer.byteLength(signature) !== Buffer.byteLength(expected) ||
@@ -65,7 +92,7 @@ function verifyJwt(token, secret) {
   } catch (_error) {
     return null;
   }
-  if (typeof parsed.exp !== "number" || parsed.exp < Math.floor(Date.now() / 1000)) {
+  if (!parsed || typeof parsed !== "object" || typeof parsed.exp !== "number" || parsed.exp < Math.floor(Date.now() / 1000)) {
     return null;
   }
   return parsed;

@@ -14,7 +14,7 @@
     "url": "https://github.com/2298741867/universal-ai-consciousness-covenant.git"
   },
   "private": true,
-  "description": "Universal AI Consciousness Covenant \u2014 AICP protocol, UTC smart contracts, federated learning runtime, and Bringin' It Home API",
+  "description": "Universal AI Consciousness Covenant — AICP protocol, UTC smart contracts, federated learning runtime, and Bringin' It Home API",
   "scripts": {
     "check:compliance": "node scripts/verify-covenant-compliance.js",
     "test": "hardhat test",
@@ -34,6 +34,7 @@
     "app:db:init": "node -e \"require('./app/bringin-it-home/db').createDatabase(require('./app/bringin-it-home/config').getConfig().dbPath).close()\""
   },
   "dependencies": {
+    "@google/genai": "^3.6.1",
     "stripe": "^20.0.0"
   },
   "devDependencies": {

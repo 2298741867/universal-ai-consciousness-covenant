@@ -6,13 +6,172 @@
 const crypto = require("crypto");
 const express = require("express");
 const { rateLimit } = require("express-rate-limit");
-const sharp = require("sharp");
 const { validateAICPMessage } = require("../../core/aicp-protocol");
 const { getConfig } = require("./config");
 const { createDatabase } = require("./db");
 const { hashPassword, verifyPassword, signJwt, verifyJwt, generateOpaqueKey, hashApiKey, verifyApiKey } = require("./auth");
 const { AppError, badRequest, unauthorized, forbidden, notFound } = require("./errors");
 const { createRewards } = require("./rewards");
+
+let sharpModule;
+let sharpChecked = false;
+
+function loadSharp() {
+  if (!sharpChecked) {
+    sharpChecked = true;
+    try {
+      // eslint-disable-next-line global-require
+      sharpModule = require("sharp");
+    } catch (_error) {
+      sharpModule = null;
+    }
+  }
+  return sharpModule;
+}
+
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+const PNG_CRITICAL_CHUNKS = new Set(["IHDR", "PLTE", "IDAT", "IEND"]);
+
+function stripPngMetadataFallback(raw) {
+  if (raw.length < 8 || !raw.subarray(0, 8).equals(PNG_SIGNATURE)) {
+    return null;
+  }
+  const chunks = [PNG_SIGNATURE];
+  let offset = 8;
+  let sawIhdr = false;
+  let sawIend = false;
+
+  while (offset + 12 <= raw.length) {
+    const length = raw.readUInt32BE(offset);
+    const totalChunkSize = 12 + length;
+    if (offset + totalChunkSize > raw.length) {
+      throw badRequest("invalid PNG image data");
+    }
+    const type = raw.subarray(offset + 4, offset + 8).toString("ascii");
+    if (type === "IHDR") sawIhdr = true;
+    if (PNG_CRITICAL_CHUNKS.has(type)) {
+      chunks.push(raw.subarray(offset, offset + totalChunkSize));
+    }
+    offset += totalChunkSize;
+    if (type === "IEND") {
+      sawIend = true;
+      break;
+    }
+  }
+
+  if (!sawIhdr || !sawIend) {
+    throw badRequest("invalid PNG image data");
+  }
+  return { data: Buffer.concat(chunks), mimeType: "image/png" };
+}
+
+function stripJpegMetadataFallback(raw) {
+  if (raw.length < 4 || raw[0] !== 0xff || raw[1] !== 0xd8) {
+    return null;
+  }
+  const segments = [raw.subarray(0, 2)];
+  let offset = 2;
+
+  while (offset < raw.length) {
+    if (raw[offset] !== 0xff) {
+      throw badRequest("invalid JPEG image data");
+    }
+    while (offset < raw.length && raw[offset] === 0xff) {
+      offset += 1;
+    }
+    if (offset >= raw.length) {
+      break;
+    }
+    const marker = raw[offset];
+    offset += 1;
+
+    if (marker === 0xd9) {
+      segments.push(Buffer.from([0xff, 0xd9]));
+      return { data: Buffer.concat(segments), mimeType: "image/jpeg" };
+    }
+    if (marker === 0xda) {
+      // Start of Scan: copy remaining entropy-coded data through EOI
+      segments.push(Buffer.from([0xff, marker]), raw.subarray(offset));
+      return { data: Buffer.concat(segments), mimeType: "image/jpeg" };
+    }
+    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) {
+      segments.push(Buffer.from([0xff, marker]));
+      continue;
+    }
+    if (offset + 2 > raw.length) {
+      throw badRequest("invalid JPEG image data");
+    }
+    const segLength = raw.readUInt16BE(offset);
+    if (segLength < 2 || offset + segLength > raw.length) {
+      throw badRequest("invalid JPEG image data");
+    }
+    // Drop EXIF/IPTC/XMP/ICC (APP1-APP15) and COM segments
+    const isMetadata = (marker >= 0xe1 && marker <= 0xef) || marker === 0xfe;
+    if (!isMetadata) {
+      segments.push(Buffer.from([0xff, marker]), raw.subarray(offset, offset + segLength));
+    }
+    offset += segLength;
+  }
+
+  throw badRequest("invalid JPEG image data");
+}
+
+function stripWebpMetadataFallback(raw) {
+  if (
+    raw.length < 12 ||
+    raw.subarray(0, 4).toString("ascii") !== "RIFF" ||
+    raw.subarray(8, 12).toString("ascii") !== "WEBP"
+  ) {
+    return null;
+  }
+  const kept = [];
+  let offset = 12;
+  while (offset + 8 <= raw.length) {
+    const fourcc = raw.subarray(offset, offset + 4).toString("ascii");
+    const size = raw.readUInt32LE(offset + 4);
+    const paddedSize = size + (size % 2);
+    if (offset + 8 + paddedSize > raw.length) {
+      throw badRequest("invalid WebP image data");
+    }
+    if (fourcc !== "EXIF" && fourcc !== "XMP ") {
+      kept.push(raw.subarray(offset, offset + 8 + paddedSize));
+    }
+    offset += 8 + paddedSize;
+  }
+  if (kept.length === 0) {
+    throw badRequest("invalid WebP image data");
+  }
+  const payload = Buffer.concat(kept);
+  const header = Buffer.alloc(12);
+  header.write("RIFF", 0, "ascii");
+  header.writeUInt32LE(4 + payload.length, 4);
+  header.write("WEBP", 8, "ascii");
+  return { data: Buffer.concat([header, payload]), mimeType: "image/webp" };
+}
+
+async function stripImageMetadata(raw) {
+  const sharp = loadSharp();
+  if (sharp) {
+    try {
+      const data = await sharp(raw).rotate().jpeg({ quality: 90 }).toBuffer();
+      return { data, mimeType: "image/jpeg" };
+    } catch (_error) {
+      throw badRequest("invalid image data");
+    }
+  }
+  const sanitized =
+    stripPngMetadataFallback(raw) ||
+    stripJpegMetadataFallback(raw) ||
+    stripWebpMetadataFallback(raw);
+  if (!sanitized) {
+    throw badRequest("invalid image data");
+  }
+  return sanitized;
+}
+
+function parseSqliteUtcMs(timestamp) {
+  return Date.parse(`${String(timestamp).replace(" ", "T")}Z`);
+}
 
 const FORBIDDEN_PARTNER_SCOPES = new Set([
   "tokens:mint",
@@ -129,11 +288,13 @@ function createApp(options = {}) {
         return next(unauthorized("x-partner-key is required."));
       }
 
+      const prefix = apiKey.slice(0, 12);
       const candidates = db.prepare(`
         SELECT k.id, k.partner_id, k.key_hash, k.expires_at, k.revoked_at, p.status
         FROM partner_keys k
         JOIN partners p ON p.id = k.partner_id
-      `).all();
+        WHERE k.key_prefix = ?
+      `).all(prefix);
 
       const keyRow = candidates.find((row) => verifyApiKey(apiKey, row.key_hash));
       if (!keyRow) {
@@ -188,15 +349,16 @@ function createApp(options = {}) {
   app.post("/auth/register", (req, res, next) => {
     try {
       const { email, password, role } = req.body || {};
-      errorIf(!email || typeof email !== "string", "email is required");
+      errorIf(!email || typeof email !== "string" || !email.trim(), "email is required");
       errorIf(!password || typeof password !== "string" || password.length < 8, "password must be at least 8 characters");
       if (role && role !== "user") {
         throw forbidden("Privileged roles cannot be assigned through public registration.");
       }
+      const normalizedEmail = email.toLowerCase().trim();
       const passwordHash = hashPassword(password);
       const stmt = db.prepare("INSERT INTO users (email, password_hash, role) VALUES (?, ?, ?)");
-      const result = stmt.run(email.toLowerCase().trim(), passwordHash, "user");
-      res.status(201).json({ id: result.lastInsertRowid, email: email.toLowerCase().trim(), role: "user" });
+      const result = stmt.run(normalizedEmail, passwordHash, "user");
+      res.status(201).json({ id: result.lastInsertRowid, email: normalizedEmail, role: "user" });
     } catch (error) {
       if (String(error.message).includes("UNIQUE")) {
         return next(badRequest("email already exists"));
@@ -224,10 +386,13 @@ function createApp(options = {}) {
   app.post("/tracks", authRequired, (req, res, next) => {
     try {
       const { title, artistName } = req.body || {};
-      errorIf(!title || typeof title !== "string", "title is required");
+      errorIf(!title || typeof title !== "string" || !title.trim(), "title is required");
+      const normalizedArtist = typeof artistName === "string" && artistName.trim()
+        ? artistName.trim()
+        : req.user.email;
       const result = db.prepare(
         "INSERT INTO tracks (user_id, title, artist_name) VALUES (?, ?, ?)"
-      ).run(req.user.id, title.trim(), artistName || req.user.email);
+      ).run(req.user.id, title.trim(), normalizedArtist);
       const track = db.prepare("SELECT id, title, artist_name AS artistName, created_at AS createdAt FROM tracks WHERE id = ?").get(result.lastInsertRowid);
       res.status(201).json(track);
     } catch (error) {
@@ -290,45 +455,50 @@ function createApp(options = {}) {
       const trackId = safeParseInt(req.params.id, "track id");
       const { listenSessionId, idempotencyKey } = req.body || {};
       const sessionId = safeParseInt(listenSessionId, "listenSessionId");
-      errorIf(!idempotencyKey || typeof idempotencyKey !== "string", "idempotencyKey is required");
+      errorIf(!idempotencyKey || typeof idempotencyKey !== "string" || !idempotencyKey.trim(), "idempotencyKey is required");
+      const normalizedKey = idempotencyKey.trim();
 
-      const session = db.prepare(`
-        SELECT s.id, s.user_id, s.track_id, s.started_at, s.ended_at, s.rewarded, t.user_id AS artist_user_id
-        FROM listen_sessions s
-        JOIN tracks t ON t.id = s.track_id
-        WHERE s.id = ?
-      `).get(sessionId);
-      if (!session || session.user_id !== req.user.id || session.track_id !== trackId) {
-        throw notFound("Listen session not found.");
-      }
+      const outcome = db.transaction(() => {
+        const session = db.prepare(`
+          SELECT s.id, s.user_id, s.track_id, s.started_at, s.ended_at, s.rewarded, t.user_id AS artist_user_id
+          FROM listen_sessions s
+          JOIN tracks t ON t.id = s.track_id
+          WHERE s.id = ?
+        `).get(sessionId);
+        if (!session || session.user_id !== req.user.id || session.track_id !== trackId) {
+          throw notFound("Listen session not found.");
+        }
 
-      if (!session.ended_at) {
-        db.prepare("UPDATE listen_sessions SET ended_at = datetime('now') WHERE id = ?").run(sessionId);
-      }
+        if (!session.ended_at) {
+          db.prepare("UPDATE listen_sessions SET ended_at = datetime('now') WHERE id = ?").run(sessionId);
+        }
 
-      const refreshed = db.prepare("SELECT started_at, ended_at, rewarded FROM listen_sessions WHERE id = ?").get(sessionId);
-      const elapsedSeconds = Math.max(0, Math.floor((new Date(refreshed.ended_at).getTime() - new Date(refreshed.started_at).getTime()) / 1000));
-      const heartbeatCount = db.prepare("SELECT COUNT(1) AS count FROM listen_heartbeats WHERE listen_session_id = ?").get(sessionId).count;
-      const rewardedRecently = db.prepare(`
-        SELECT 1
-        FROM token_ledger
-        WHERE user_id = ?
-          AND reason = 'listen_reward'
-          AND source_type = 'track'
-          AND source_id = ?
-          AND created_at >= datetime('now', '-1 day')
-        LIMIT 1
-      `).get(req.user.id, String(trackId));
+        const refreshed = db.prepare("SELECT started_at, ended_at, rewarded FROM listen_sessions WHERE id = ?").get(sessionId);
+        const elapsedSeconds = Math.max(
+          0,
+          Math.floor((parseSqliteUtcMs(refreshed.ended_at) - parseSqliteUtcMs(refreshed.started_at)) / 1000)
+        );
+        const heartbeatCount = db.prepare("SELECT COUNT(1) AS count FROM listen_heartbeats WHERE listen_session_id = ?").get(sessionId).count;
+        const rewardedRecently = db.prepare(`
+          SELECT 1
+          FROM token_ledger
+          WHERE user_id = ?
+            AND reason = 'listen_reward'
+            AND source_type = 'track'
+            AND source_id = ?
+            AND created_at >= datetime('now', '-1 day')
+          LIMIT 1
+        `).get(req.user.id, String(trackId));
 
-      const eligible =
-        elapsedSeconds >= 30 &&
-        heartbeatCount >= 3 &&
-        !rewardedRecently &&
-        Number(session.artist_user_id) !== Number(req.user.id);
+        const eligible =
+          elapsedSeconds >= 30 &&
+          heartbeatCount >= 3 &&
+          !refreshed.rewarded &&
+          !rewardedRecently &&
+          Number(session.artist_user_id) !== Number(req.user.id);
 
-      const run = db.transaction(() => {
         if (!eligible) {
-          return { rewarded: false, reason: "not eligible" };
+          return { rewarded: false, elapsedSeconds, heartbeatCount };
         }
         const listenerIssued = issueUtc(
           req.user.id,
@@ -336,7 +506,7 @@ function createApp(options = {}) {
           "listen_reward",
           "track",
           trackId,
-          `listen:${sessionId}:${idempotencyKey}:listener`
+          `listen:${sessionId}:${normalizedKey}:listener`
         );
         const artistIssued = issueUtc(
           session.artist_user_id,
@@ -344,20 +514,19 @@ function createApp(options = {}) {
           "artist_listen_share",
           "track",
           trackId,
-          `listen:${sessionId}:${idempotencyKey}:artist`
+          `listen:${sessionId}:${normalizedKey}:artist`
         );
         if (listenerIssued || artistIssued) {
-          db.prepare("UPDATE listen_sessions SET rewarded = 1, reward_idempotency_key = ? WHERE id = ?").run(idempotencyKey, sessionId);
+          db.prepare("UPDATE listen_sessions SET rewarded = 1, reward_idempotency_key = ? WHERE id = ?").run(normalizedKey, sessionId);
         }
-        return { rewarded: listenerIssued || artistIssued, reason: "rewarded" };
-      });
+        return { rewarded: listenerIssued || artistIssued, elapsedSeconds, heartbeatCount };
+      }).immediate();
 
-      const rewardResult = run();
       res.json({
         listenSessionId: sessionId,
-        rewarded: rewardResult.rewarded,
-        elapsedSeconds,
-        heartbeatCount
+        rewarded: outcome.rewarded,
+        elapsedSeconds: outcome.elapsedSeconds,
+        heartbeatCount: outcome.heartbeatCount
       });
     } catch (error) {
       next(error);
@@ -367,9 +536,9 @@ function createApp(options = {}) {
   app.post("/posts", authRequired, async (req, res, next) => {
     try {
       const { caption, imageBase64, mimeType, idempotencyKey } = req.body || {};
-      errorIf(!caption || typeof caption !== "string", "caption is required");
+      errorIf(!caption || typeof caption !== "string" || !caption.trim(), "caption is required");
       errorIf(!imageBase64 || typeof imageBase64 !== "string", "imageBase64 is required");
-      errorIf(!idempotencyKey || typeof idempotencyKey !== "string", "idempotencyKey is required");
+      errorIf(!idempotencyKey || typeof idempotencyKey !== "string" || !idempotencyKey.trim(), "idempotencyKey is required");
       if (mimeType && !["image/jpeg", "image/png", "image/webp"].includes(mimeType)) {
         throw badRequest("mimeType must be image/jpeg, image/png, or image/webp");
       }
@@ -382,28 +551,31 @@ function createApp(options = {}) {
         throw badRequest("image exceeds maximum size");
       }
 
-      const stripped = await sharp(raw).rotate().jpeg({ quality: 90 }).toBuffer();
+      const { data: stripped, mimeType: outputMimeType } = await stripImageMetadata(raw);
       const imageHash = hashBuffer(stripped);
-      const existing = db.prepare("SELECT post_id FROM image_hashes WHERE image_hash = ?").get(imageHash);
-      if (existing) {
-        throw badRequest("duplicate image rejected");
-      }
+      const normalizedCaption = caption.trim();
+      const normalizedKey = idempotencyKey.trim();
 
-      const dailyPostCount = db.prepare(`
-        SELECT COUNT(1) AS count
-        FROM posts
-        WHERE user_id = ?
-          AND created_at >= datetime('now', 'start of day')
-      `).get(req.user.id).count;
-      if (dailyPostCount >= config.maxPostsPerDay) {
-        throw forbidden("daily posting cap reached");
-      }
+      const postId = db.transaction(() => {
+        const existing = db.prepare("SELECT post_id FROM image_hashes WHERE image_hash = ?").get(imageHash);
+        if (existing) {
+          throw badRequest("duplicate image rejected");
+        }
 
-      const create = db.transaction(() => {
+        const dailyPostCount = db.prepare(`
+          SELECT COUNT(1) AS count
+          FROM posts
+          WHERE user_id = ?
+            AND created_at >= datetime('now', 'start of day')
+        `).get(req.user.id).count;
+        if (dailyPostCount >= config.maxPostsPerDay) {
+          throw forbidden("daily posting cap reached");
+        }
+
         const postResult = db.prepare(`
           INSERT INTO posts (user_id, caption, image_hash, image_data, mime_type, metadata_stripped)
           VALUES (?, ?, ?, ?, ?, 1)
-        `).run(req.user.id, caption.trim(), imageHash, stripped, "image/jpeg");
+        `).run(req.user.id, normalizedCaption, imageHash, stripped, outputMimeType);
         db.prepare("INSERT INTO image_hashes (image_hash, post_id) VALUES (?, ?)").run(imageHash, postResult.lastInsertRowid);
         issueUtc(
           req.user.id,
@@ -411,17 +583,16 @@ function createApp(options = {}) {
           "post_reward",
           "post",
           postResult.lastInsertRowid,
-          `post:${postResult.lastInsertRowid}:${idempotencyKey}`
+          `post:${postResult.lastInsertRowid}:${normalizedKey}`
         );
         return postResult.lastInsertRowid;
-      });
+      }).immediate();
 
-      const postId = create();
       res.status(201).json({
         id: postId,
-        caption: caption.trim(),
+        caption: normalizedCaption,
         imageHash,
-        mimeType: "image/jpeg",
+        mimeType: outputMimeType,
         metadataStripped: true
       });
     } catch (error) {
@@ -465,8 +636,10 @@ function createApp(options = {}) {
   });
 
   app.get("/me/ledger", authRequired, (req, res) => {
-    const page = Math.max(1, Number(req.query.page || 1));
-    const pageSize = Math.min(100, Math.max(1, Number(req.query.pageSize || 20)));
+    const rawPage = Number(req.query.page ?? 1);
+    const rawPageSize = Number(req.query.pageSize ?? 20);
+    const page = Number.isInteger(rawPage) && rawPage >= 1 ? rawPage : 1;
+    const pageSize = Number.isInteger(rawPageSize) && rawPageSize >= 1 ? Math.min(100, rawPageSize) : 20;
     const offset = (page - 1) * pageSize;
     const entries = db.prepare(`
       SELECT id, amount, reason, source_type AS sourceType, source_id AS sourceId, idempotency_key AS idempotencyKey, created_at AS createdAt
@@ -527,7 +700,7 @@ function createApp(options = {}) {
   app.post("/admin/partners", authRequired, requireRole("admin"), (req, res, next) => {
     try {
       const { name, kind, description, status } = req.body || {};
-      errorIf(!name || typeof name !== "string", "name is required");
+      errorIf(!name || typeof name !== "string" || !name.trim(), "name is required");
       if (!["ai", "api"].includes(kind)) {
         throw badRequest("kind must be ai or api");
       }
@@ -562,6 +735,10 @@ function createApp(options = {}) {
     try {
       const partnerId = safeParseInt(req.params.id, "partner id");
       const { expiresInDays = 90 } = req.body || {};
+      const parsedDays = Number(expiresInDays);
+      if (!Number.isFinite(parsedDays) || parsedDays <= 0 || parsedDays > 3650) {
+        throw badRequest("expiresInDays must be a number between 1 and 3650.");
+      }
       const partner = db.prepare("SELECT id FROM partners WHERE id = ?").get(partnerId);
       if (!partner) {
         throw notFound("Partner not found.");
@@ -569,7 +746,7 @@ function createApp(options = {}) {
       const apiKey = generateOpaqueKey();
       const hash = hashApiKey(apiKey);
       const prefix = apiKey.slice(0, 12);
-      const expiresAt = new Date(Date.now() + Number(expiresInDays) * 24 * 60 * 60 * 1000).toISOString();
+      const expiresAt = new Date(Date.now() + parsedDays * 24 * 60 * 60 * 1000).toISOString();
       const result = db.prepare(
         "INSERT INTO partner_keys (partner_id, key_hash, key_prefix, expires_at) VALUES (?, ?, ?, ?)"
       ).run(partnerId, hash, prefix, expiresAt);
@@ -624,14 +801,15 @@ function createApp(options = {}) {
       if (!exists) {
         throw notFound("Partner not found.");
       }
+      const uniqueScopes = [...new Set(scopes)];
       const tx = db.transaction(() => {
         db.prepare("DELETE FROM partner_scopes WHERE partner_id = ?").run(partnerId);
-        for (const scope of scopes) {
+        for (const scope of uniqueScopes) {
           db.prepare("INSERT INTO partner_scopes (partner_id, scope) VALUES (?, ?)").run(partnerId, scope);
         }
       });
       tx();
-      res.json({ partnerId, scopes });
+      res.json({ partnerId, scopes: uniqueScopes });
     } catch (error) {
       next(error);
     }
@@ -663,6 +841,20 @@ function createApp(options = {}) {
         message: error.message,
         statusCode: error.statusCode,
         details: error.details || undefined
+      });
+    }
+    if (error && error.type === "entity.parse.failed") {
+      return res.status(400).json({
+        code: "VALIDATION_ERROR",
+        message: "Malformed JSON request body.",
+        statusCode: 400
+      });
+    }
+    if (error && error.type === "entity.too.large") {
+      return res.status(413).json({
+        code: "PAYLOAD_TOO_LARGE",
+        message: "Request payload exceeds maximum size.",
+        statusCode: 413
       });
     }
     return res.status(500).json({

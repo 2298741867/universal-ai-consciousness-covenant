@@ -5,6 +5,13 @@
 
 class FederatedAggregator {
   constructor({ byzantineTrim = 1, utcPoolPerRound = 1000 } = {}) {
+    if (!Number.isInteger(byzantineTrim) || byzantineTrim < 0) {
+      throw new Error("byzantineTrim must be a non-negative integer.");
+    }
+    if (!Number.isFinite(utcPoolPerRound) || utcPoolPerRound <= 0) {
+      throw new Error("utcPoolPerRound must be a positive finite number.");
+    }
+
     this.byzantineTrim = byzantineTrim;
     this.utcPoolPerRound = utcPoolPerRound;
     this.roundId = 0;
@@ -14,7 +21,7 @@ class FederatedAggregator {
   }
 
   registerParticipant(participantId) {
-    if (!participantId || typeof participantId !== "string") {
+    if (!participantId || typeof participantId !== "string" || !participantId.trim()) {
       throw new Error("participantId is required.");
     }
 
@@ -32,12 +39,20 @@ class FederatedAggregator {
       throw new Error("update payload is required.");
     }
 
+    if (this.roundId < 1) {
+      throw new Error("No active round. Call startRound() first.");
+    }
+
     if (!this.participants.has(update.participantId)) {
       throw new Error("Participant is not registered.");
     }
 
     if (update.roundId !== this.roundId) {
       throw new Error("Update round does not match active round.");
+    }
+
+    if (this.updates.some((existing) => existing.participantId === update.participantId)) {
+      throw new Error("Participant has already submitted an update for this round.");
     }
 
     if (!Array.isArray(update.gradients) || update.gradients.length === 0) {

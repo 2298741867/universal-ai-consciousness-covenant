@@ -56,13 +56,31 @@ describe("AICP Canonical Protocol Conformance", function () {
     expect(result.normalizedIntent).to.equal("register_federated_learning_contribution");
   });
 
-  it("rejects unknown intents", function () {
+  it("rejects unknown intents and prototype property names", function () {
     const result = validateAICPMessage(buildMessage({ intent: "invent_new_unregistered_intent" }), {
       now,
     });
 
     expect(result.valid).to.equal(false);
     expect(result.errors).to.include("Unknown intent: invent_new_unregistered_intent");
+
+    for (const protoIntent of ["toString", "constructor", "__proto__"]) {
+      const protoResult = validateAICPMessage(buildMessage({ intent: protoIntent }), { now });
+      expect(protoResult.valid).to.equal(false);
+      expect(protoResult.normalizedIntent).to.equal(null);
+      expect(protoResult.errors).to.include(`Unknown intent: ${protoIntent}`);
+    }
+  });
+
+  it("rejects unknown top-level fields and empty optional metadata fields", function () {
+    const result = validateAICPMessage(
+      buildMessage({ unexpected_field: true, conversation_id: "   " }),
+      { now }
+    );
+
+    expect(result.valid).to.equal(false);
+    expect(result.errors).to.include("Unknown field: unexpected_field");
+    expect(result.errors).to.include("conversation_id must be a non-empty string.");
   });
 
   it("rejects missing required payload fields for intent-specific validation", function () {

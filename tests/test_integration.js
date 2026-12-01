@@ -196,7 +196,7 @@ describe("Complete Covenant Integration", function () {
       );
     });
 
-    it("Should enforce fair reward distribution", async function () {
+    it("Should enforce fair equal reward distribution", async function () {
       // Contributor A: 60 points
       await utcContract
         .connect(developers[0])
@@ -212,12 +212,13 @@ describe("Complete Covenant Integration", function () {
         .connect(owner)
         .distributeRoundRewards([developers[0].address, developers[1].address]);
 
-      // A should get 60%, B should get 40%
+      // Equal distribution: every verified contributor in the round receives an equal share
       const balanceA = await utcContract.balanceOf(developers[0].address);
       const balanceB = await utcContract.balanceOf(developers[1].address);
+      const expectedEqualShare = ethers.utils.parseEther("500");
 
-      const ratio = balanceA.div(balanceB); // Should be ~1.5 (60/40)
-      expect(ratio).to.equal(1);
+      expect(balanceA).to.equal(expectedEqualShare);
+      expect(balanceB).to.equal(expectedEqualShare);
     });
 
     it("Should maintain immutable audit trail", async function () {

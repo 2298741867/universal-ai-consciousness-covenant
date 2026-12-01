@@ -8,27 +8,37 @@ const intentRegistry = require("./intent-registry.json");
 const verificationRules = require("./verification-rules.json");
 
 const REQUIRED_FIELDS = messageSchema.required;
+const ALLOWED_FIELDS = new Set(Object.keys(messageSchema.properties));
 const MESSAGE_TYPES = new Set(messageSchema.properties.message_type.enum);
 const PERFORMATIVES = new Set(messageSchema.properties.performative.enum);
+
+function hasOwn(obj, key) {
+  return Object.prototype.hasOwnProperty.call(obj, key);
+}
 
 function isObject(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
 function normalizeIntent(intent) {
-  const definition = intentRegistry[intent];
-
-  if (!definition) {
+  if (typeof intent !== "string" || !hasOwn(intentRegistry, intent)) {
     return intent;
   }
 
+  const definition = intentRegistry[intent];
   return definition.canonicalIntent || intent;
 }
 
 function getIntentDefinition(intent) {
+  if (typeof intent !== "string") {
+    return null;
+  }
+
   const normalizedIntent = normalizeIntent(intent);
-  const sourceDefinition = intentRegistry[intent];
-  const canonicalDefinition = intentRegistry[normalizedIntent];
+  const sourceDefinition = hasOwn(intentRegistry, intent) ? intentRegistry[intent] : null;
+  const canonicalDefinition = hasOwn(intentRegistry, normalizedIntent)
+    ? intentRegistry[normalizedIntent]
+    : null;
 
   if (!sourceDefinition && !canonicalDefinition) {
     return null;
@@ -60,8 +70,14 @@ function validateAICPMessage(message, options = {}) {
   }
 
   for (const field of REQUIRED_FIELDS) {
-    if (!(field in message)) {
+    if (!hasOwn(message, field)) {
       errors.push(`Missing required field: ${field}`);
+    }
+  }
+
+  for (const field of Object.keys(message)) {
+    if (!ALLOWED_FIELDS.has(field)) {
+      errors.push(`Unknown field: ${field}`);
     }
   }
 
@@ -71,6 +87,14 @@ function validateAICPMessage(message, options = {}) {
 
   if (typeof message.message_id !== "string" || message.message_id.trim() === "") {
     errors.push("message_id must be a non-empty string.");
+  }
+
+  if (hasOwn(message, "conversation_id") && (typeof message.conversation_id !== "string" || message.conversation_id.trim() === "")) {
+    errors.push("conversation_id must be a non-empty string.");
+  }
+
+  if (hasOwn(message, "reply_to") && (typeof message.reply_to !== "string" || message.reply_to.trim() === "")) {
+    errors.push("reply_to must be a non-empty string.");
   }
 
   if (typeof message.from_ai !== "string" || message.from_ai.trim() === "") {
@@ -116,7 +140,7 @@ function validateAICPMessage(message, options = {}) {
 
     if (definition) {
       for (const field of definition.requiredPayloadFields || []) {
-        if (!(field in message.payload)) {
+        if (!hasOwn(message.payload, field)) {
           errors.push(`Missing required payload field for ${normalizedIntent}: ${field}`);
         }
       }

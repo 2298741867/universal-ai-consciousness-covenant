@@ -5,7 +5,114 @@
 
 const fs = require("fs");
 const path = require("path");
-const Database = require("better-sqlite3");
+
+function normalizeRow(row) {
+  if (!row || typeof row !== "object") {
+    return row;
+  }
+  const out = {};
+  for (const [key, value] of Object.entries(row)) {
+    out[key] = value instanceof Uint8Array && !Buffer.isBuffer(value)
+      ? Buffer.from(value)
+      : value;
+  }
+  return out;
+}
+
+function openWithNodeSqlite(dbPath) {
+  // eslint-disable-next-line global-require
+  const { DatabaseSync } = require("node:sqlite");
+  const raw = new DatabaseSync(dbPath);
+  let isOpen = true;
+  let txDepth = 0;
+
+  const adapter = {
+    get open() {
+      return isOpen;
+    },
+    pragma(statement) {
+      raw.exec(`PRAGMA ${statement}`);
+    },
+    exec(sql) {
+      return raw.exec(sql);
+    },
+    prepare(sql) {
+      const stmt = raw.prepare(sql);
+      return {
+        get(...params) {
+          return normalizeRow(stmt.get(...params));
+        },
+        all(...params) {
+          return stmt.all(...params).map(normalizeRow);
+        },
+        run(...params) {
+          const res = stmt.run(...params);
+          return {
+            changes: Number(res.changes),
+            lastInsertRowid: Number(res.lastInsertRowid)
+          };
+        }
+      };
+    },
+    transaction(fn) {
+      const execute = (mode, args) => {
+        const depth = txDepth;
+        const savepoint = `sp_${depth}`;
+        if (depth === 0) {
+          raw.exec(mode ? `BEGIN ${mode}` : "BEGIN");
+        } else {
+          raw.exec(`SAVEPOINT ${savepoint}`);
+        }
+        txDepth += 1;
+        try {
+          const result = fn(...args);
+          txDepth -= 1;
+          if (depth === 0) {
+            raw.exec("COMMIT");
+          } else {
+            raw.exec(`RELEASE SAVEPOINT ${savepoint}`);
+          }
+          return result;
+        } catch (error) {
+          txDepth -= 1;
+          if (depth === 0) {
+            raw.exec("ROLLBACK");
+          } else {
+            raw.exec(`ROLLBACK TO SAVEPOINT ${savepoint}`);
+            raw.exec(`RELEASE SAVEPOINT ${savepoint}`);
+          }
+          throw error;
+        }
+      };
+      const wrapped = (...args) => execute("", args);
+      wrapped.deferred = (...args) => execute("DEFERRED", args);
+      wrapped.immediate = (...args) => execute("IMMEDIATE", args);
+      wrapped.exclusive = (...args) => execute("EXCLUSIVE", args);
+      return wrapped;
+    },
+    close() {
+      if (isOpen) {
+        raw.close();
+        isOpen = false;
+      }
+    }
+  };
+
+  return adapter;
+}
+
+function openSqliteDatabase(dbPath) {
+  try {
+    // eslint-disable-next-line global-require
+    const BetterSqlite3 = require("better-sqlite3");
+    return new BetterSqlite3(dbPath);
+  } catch (error) {
+    if (error && error.code === "MODULE_NOT_FOUND") {
+      return openWithNodeSqlite(dbPath);
+    }
+    throw error;
+  }
+}
 
 function ensureDirectory(filePath) {
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
@@ -15,7 +122,7 @@ function createDatabase(dbPath = ":memory:") {
   if (dbPath !== ":memory:") {
     ensureDirectory(dbPath);
   }
-  const db = new Database(dbPath);
+  const db = openSqliteDatabase(dbPath);
   db.pragma("foreign_keys = ON");
   db.pragma("journal_mode = WAL");
 

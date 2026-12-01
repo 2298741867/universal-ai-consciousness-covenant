@@ -5,8 +5,17 @@
 
 class ParticipantNode {
   constructor({ id, privacyEpsilon = 1, clipNorm = 1, reputation = 1 } = {}) {
-    if (!id || typeof id !== "string") {
+    if (!id || typeof id !== "string" || !id.trim()) {
       throw new Error("Participant id is required.");
+    }
+    if (!Number.isFinite(privacyEpsilon) || privacyEpsilon <= 0) {
+      throw new Error("privacyEpsilon must be a positive finite number.");
+    }
+    if (!Number.isFinite(clipNorm) || clipNorm <= 0) {
+      throw new Error("clipNorm must be a positive finite number.");
+    }
+    if (!Number.isFinite(reputation) || reputation < 0) {
+      throw new Error("reputation must be a non-negative finite number.");
     }
 
     this.id = id;

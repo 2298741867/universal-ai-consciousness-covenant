@@ -106,7 +106,7 @@ describe("Funded rewards (Stripe Connect test mode)", function () {
     secondToken = signJwt({ sub: 3 }, "test-secret");
   });
   afterEach(function () {
-    if (app.locals.db.open) app.locals.db.close();
+    if (app?.locals?.db?.open) app.locals.db.close();
   });
 
   function webhook(type, object, options = {}) {

@@ -10,6 +10,15 @@ class MeshRouter {
   }
 
   registerProvider(provider) {
+    if (
+      !provider ||
+      typeof provider !== "object" ||
+      typeof provider.healthCheck !== "function" ||
+      typeof provider.routeMessage !== "function" ||
+      typeof provider.deployModel !== "function"
+    ) {
+      throw new Error("Cloud provider must implement healthCheck, routeMessage, and deployModel.");
+    }
     this.providers.push(provider);
   }
 
@@ -37,11 +46,10 @@ class MeshRouter {
     }
 
     const weighted = healthy.flatMap((provider) =>
-      Array.from({ length: Math.max(1, provider.weight || 1) }, () => provider)
+      Array.from({ length: Math.max(1, Math.floor(provider.weight || 1)) }, () => provider)
     );
 
     const selectedIndex = this.cursor % weighted.length;
-    const selected = weighted[selectedIndex];
     this.cursor += 1;
 
     const attempted = new Set();
