@@ -6,18 +6,14 @@ FROM node:24-bookworm-slim
 
 WORKDIR /srv
 
-RUN npm init -y >/dev/null \
-  && npm install --omit=dev --no-audit --no-fund \
-    express@5.2.1 \
-    express-rate-limit@8.7.1 \
-    better-sqlite3@13.0.3 \
-    sharp@0.35.5 \
-    stripe@20.0.0 \
+COPY package.json ./
+RUN npm install --omit=dev --no-audit --no-fund \
   && npm cache clean --force
 
 COPY LICENSE NOTICE ./
 COPY core/aicp-protocol ./core/aicp-protocol
 COPY app/bringin-it-home/*.js ./app/bringin-it-home/
+COPY app/bringin-it-home/public ./app/bringin-it-home/public
 
 ENV NODE_ENV=production \
     PORT=8080 \
