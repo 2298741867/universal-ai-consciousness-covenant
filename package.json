@@ -44,14 +44,23 @@
     "stripe": "^20.0.0"
   },
   "devDependencies": {
+    "@nomicfoundation/hardhat-chai-matchers": "^1.0.6",
     "@nomiclabs/hardhat-ethers": "^2.2.3",
-    "@nomiclabs/hardhat-waffle": "^2.0.6",
     "@openzeppelin/contracts": "^4.9.6",
     "chai": "^4.5.0",
-    "ethereum-waffle": "^3.4.4",
     "ethers": "^5.7.2",
-    "hardhat": "^2.22.19",
+    "hardhat": "^2.30.0",
     "solc": "0.8.20",
     "supertest": "^7.3.1"
+  },
+  "overrides": {
+    "cookie": "^0.7.2",
+    "diff": "^8.0.4",
+    "glob": "^15.0.0",
+    "lodash": "^4.18.1",
+    "minimatch": "^11.0.10",
+    "serialize-javascript": "^7.1.4",
+    "tmp": "^0.2.7",
+    "ws": "^8.23.1"
   }
 }

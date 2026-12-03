@@ -28,7 +28,7 @@ permissions:
 
 jobs:
   deploy-hosting:
-    name: Firebase Hosting (project-39e550aa-c8d1-40bc-937)
+    name: Firebase Hosting (tryagain-5d7c2)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -43,28 +43,28 @@ jobs:
       - name: Check FIREBASE_SERVICE_ACCOUNT secret configuration
         id: secret_check
         env:
-          FIREBASE_SECRET_PRESENT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_PROJECT_39E550AA_C8D1_40BC_937 != '' }}
+          FIREBASE_SECRET_PRESENT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_TRYAGAIN_5D7C2 != '' }}
         run: |
           if [ "$FIREBASE_SECRET_PRESENT" = "true" ]; then
             echo "configured=true" >> "$GITHUB_OUTPUT"
           else
             echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Skipping automated Firebase Hosting deploy until FIREBASE_SERVICE_ACCOUNT is added in GitHub Settings -> Secrets and variables -> Actions."
+            echo "::notice::Skipping automated Firebase Hosting deploy until FIREBASE_SERVICE_ACCOUNT_TRYAGAIN_5D7C2 is added in GitHub Settings -> Secrets and variables -> Actions."
           fi
 
       - name: Deploy PR Preview Channel
         if: github.event_name == 'pull_request' && steps.secret_check.outputs.configured == 'true'
-        uses: FirebaseExtended/action-hosting-deploy@v0
+        uses: FirebaseExtended/action-hosting-deploy@500ac625ca2dd40cbd15f7659af953801858032a # v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
-          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_PROJECT_39E550AA_C8D1_40BC_937 }}
-          projectId: project-39e550aa-c8d1-40bc-937
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_TRYAGAIN_5D7C2 }}
+          projectId: tryagain-5d7c2
           expires: 14d
 
       - name: Deploy Live Production Channel
         if: github.event_name != 'pull_request' && steps.secret_check.outputs.configured == 'true'
-        uses: FirebaseExtended/action-hosting-deploy@v0
+        uses: FirebaseExtended/action-hosting-deploy@500ac625ca2dd40cbd15f7659af953801858032a # v0
         with:
-          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_PROJECT_39E550AA_C8D1_40BC_937 }}
-          projectId: project-39e550aa-c8d1-40bc-937
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_TRYAGAIN_5D7C2 }}
+          projectId: tryagain-5d7c2
           channelId: live
