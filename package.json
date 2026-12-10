@@ -18,6 +18,7 @@
   "scripts": {
     "check:compliance": "node scripts/verify-covenant-compliance.js",
     "test": "hardhat test",
+    "test:unit": "node ./node_modules/.bin/mocha tests/test_aicp_conformance.js tests/test_bringin_it_home_app.js tests/test_federated_learning_runtime.js tests/test_funded_rewards.js tests/test_multi_cloud_consent_mesh.js tests/test_multi_cloud_mesh.js",
     "test:utc": "hardhat test tests/test_utc_contract.js",
     "test:fl": "hardhat test tests/test_federated_learning.js",
     "test:fl-runtime": "hardhat test tests/test_federated_learning_runtime.js",

@@ -39,6 +39,18 @@ variable "mesh_cloud_peers" {
   }
 }
 
+variable "cf_access_aud" {
+  description = "Cloudflare Access Application Audience (AUD) tag for verifying Cf-Access-Jwt-Assertion tokens on the consent gateway"
+  type        = string
+  default     = "140a88a3804225cc5c3abbbed296fc5955f22b4443ddbadc817d32b79857f82d"
+}
+
+variable "cf_access_jwks_url" {
+  description = "Cloudflare Access JWKS certs endpoint used to verify Cf-Access-Jwt-Assertion signatures"
+  type        = string
+  default     = "https://fragrant-wave-1988.cloudflareaccess.com/cdn-cgi/access/certs"
+}
+
 locals {
   mutual_consent_mesh_topology = {
     protocol                   = "AICP-v1.0"
@@ -47,6 +59,11 @@ locals {
     primary_gcp_service        = google_cloud_run_v2_service.covenant_api.name
     primary_gcp_region         = var.region
     peers                      = var.mesh_cloud_peers
+    cloudflare_access = {
+      enabled  = var.cf_access_aud != ""
+      aud      = var.cf_access_aud
+      jwks_url = var.cf_access_jwks_url
+    }
   }
 }
 

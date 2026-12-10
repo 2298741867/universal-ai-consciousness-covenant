@@ -6,10 +6,13 @@
 const crypto = require("crypto");
 const { ParticipantNode } = require("../core/federated-learning/participant");
 const { FederatedAggregator } = require("../core/federated-learning/aggregator");
-const { MeshRouter } = require("../core/multi-cloud-mesh/mesh-router");
-const { AWSConnector } = require("../core/multi-cloud-mesh/aws-connector");
-const { AzureConnector } = require("../core/multi-cloud-mesh/azure-connector");
-const { GCPConnector } = require("../core/multi-cloud-mesh/gcp-connector");
+const {
+  MeshRouter,
+  AWSConnector,
+  AzureConnector,
+  GCPConnector,
+  MutualConsentMesh
+} = require("../core/multi-cloud-mesh");
 const { validateAICPMessage } = require("../core/aicp-protocol");
 
 async function runDemo() {
@@ -80,6 +83,42 @@ async function runDemo() {
 
   const deployment = await router.deployModelEverywhere("covenant-fl-model");
   console.log(`\n☁️ Active clouds: ${deployment.deployedProviders.join(", ")}`);
+
+  // Demonstrate bilateral mutual-consent API handshake over the same multi-cloud router
+  const consentMesh = new MutualConsentMesh({ router });
+  consentMesh.registerApi({
+    apiId: "bringin-it-home-api",
+    provider: "gcp",
+    region: "us-central1",
+    endpoint: "https://bringin-it-home-api.us-central1.run.app",
+    capabilities: ["aicp:validate", "fl:aggregate", "mesh:consent"],
+    allowedIntents: ["submit_gradient_update"]
+  });
+  consentMesh.registerApi({
+    apiId: "covenant-fl-hub",
+    provider: "aws",
+    region: "us-east-1",
+    endpoint: "https://mesh-peer.us-east-1.amazonaws.com",
+    capabilities: ["aicp:validate", "fl:aggregate", "mesh:consent"],
+    allowedIntents: ["submit_gradient_update"]
+  });
+  const proposal = consentMesh.proposeAgreement({
+    fromApiId: "bringin-it-home-api",
+    toApiId: "covenant-fl-hub",
+    scopes: ["fl:aggregate", "mesh:consent"],
+    intents: ["submit_gradient_update"]
+  });
+  consentMesh.grantConsent({ agreementId: proposal.agreementId, apiId: "bringin-it-home-api" });
+  const activeAgreement = consentMesh.grantConsent({ agreementId: proposal.agreementId, apiId: "covenant-fl-hub" });
+  const dispatchReceipt = await consentMesh.dispatch({
+    agreementId: activeAgreement.agreementId,
+    fromApiId: "bringin-it-home-api",
+    toApiId: "covenant-fl-hub",
+    scope: "fl:aggregate",
+    intent: "submit_gradient_update",
+    payload: { roundsCompleted: 3, activeClouds: deployment.deployedProviders }
+  });
+  console.log(`🤝 Mutual-consent mesh dispatch delivered via ${dispatchReceipt.routedVia.provider.toUpperCase()} (${activeAgreement.agreementHash.slice(0, 12)}…)`);
   console.log("✨ Covenant demo complete in one integrated flow.");
 }
 

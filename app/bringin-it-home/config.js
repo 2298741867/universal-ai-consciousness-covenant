@@ -26,7 +26,10 @@ function getConfig() {
     artistRewardUtc: Number(process.env.ARTIST_REWARD_UTC || 3),
     postRewardUtc: Number(process.env.POST_REWARD_UTC || 5),
     maxPostsPerDay: Number(process.env.MAX_POSTS_PER_DAY || 5),
-    maxImageBytes: Number(process.env.MAX_IMAGE_BYTES || 5 * 1024 * 1024)
+    maxImageBytes: Number(process.env.MAX_IMAGE_BYTES || 5 * 1024 * 1024),
+    geminiApiKey: process.env.GEMINI_API_KEY || "",
+    cfAccessAud: process.env.CF_ACCESS_AUD || "",
+    cfAccessJwksUrl: process.env.CF_ACCESS_JWKS_URL || ""
   };
 }
 

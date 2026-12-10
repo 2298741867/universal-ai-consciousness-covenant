@@ -8,6 +8,7 @@ const path = require("path");
 const express = require("express");
 const { rateLimit } = require("express-rate-limit");
 const { validateAICPMessage } = require("../../core/aicp-protocol");
+const { createConsentRouter } = require("../../core/multi-cloud-mesh/consent-gateway");
 const { getConfig } = require("./config");
 const { createDatabase } = require("./db");
 const { hashPassword, verifyPassword, signJwt, verifyJwt, generateOpaqueKey, hashApiKey, verifyApiKey } = require("./auth");
@@ -185,6 +186,19 @@ const FORBIDDEN_PARTNER_SCOPES = new Set([
 const DEFAULT_PARTNER_SCOPES = ["tracks:read", "posts:read"];
 const ALLOWED_PARTNER_SCOPES = new Set(["tracks:read", "posts:read", "aicp:validate"]);
 
+function createOptionalGenAiClient(apiKey) {
+  if (typeof apiKey !== "string" || !apiKey.trim()) {
+    return null;
+  }
+  try {
+    // eslint-disable-next-line global-require
+    const { GoogleGenAI } = require("@google/genai");
+    return new GoogleGenAI({ apiKey: apiKey.trim() });
+  } catch (_error) {
+    return null;
+  }
+}
+
 function hashBuffer(buffer) {
   return crypto.createHash("sha256").update(buffer).digest("hex");
 }
@@ -198,7 +212,7 @@ function createApp(options = {}) {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("X-Frame-Options", "DENY");
     res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
-    res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation()");
+    res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
     next();
   });
   // Trust one proxy hop (e.g. Codespaces / cloud load balancer) so rate
@@ -229,10 +243,32 @@ function createApp(options = {}) {
     standardHeaders: true,
     legacyHeaders: false
   });
+  const meshLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    limit: 90,
+    standardHeaders: true,
+    legacyHeaders: false
+  });
 
   app.use(globalLimiter);
   const rewards = createRewards({
     db, config, stripe: options.stripe, authRequired, adminRequired: requireRole("admin")
+  });
+  const genaiClient = options.genaiClient !== undefined
+    ? options.genaiClient
+    : createOptionalGenAiClient(config.geminiApiKey);
+  const cloudflareAccessOption = options.cloudflareAccess !== undefined
+    ? options.cloudflareAccess
+    : config.cfAccessAud
+      ? {
+          aud: config.cfAccessAud,
+          ...(config.cfAccessJwksUrl ? { jwksUrl: config.cfAccessJwksUrl } : {})
+        }
+      : undefined;
+  const meshRouter = createConsentRouter({
+    mesh: options.mesh,
+    genaiClient,
+    cloudflareAccess: cloudflareAccessOption
   });
   app.post("/rewards/stripe/webhook", express.raw({ type: "application/json", limit: "1mb" }), rewards.webhook);
   app.use(express.json({ limit: "8mb" }));
@@ -242,6 +278,7 @@ function createApp(options = {}) {
   app.use("/admin", adminLimiter);
   app.use("/rewards/admin", adminLimiter);
   app.use("/rewards", rewards.router);
+  app.use("/mesh", meshLimiter, meshRouter);
 
   function errorIf(condition, message, details) {
     if (condition) {
@@ -353,7 +390,14 @@ function createApp(options = {}) {
   }
 
   app.get("/health", (_req, res) => {
-    res.json({ status: "ok", service: "bringin-it-home-api" });
+    res.json({
+      status: "ok",
+      service: "bringin-it-home-api",
+      mesh: {
+        mounted: true,
+        cloudflareAccessProtected: Boolean(meshRouter.cloudflareAccess.enabled)
+      }
+    });
   });
 
   app.post("/auth/register", (req, res, next) => {
@@ -876,6 +920,8 @@ function createApp(options = {}) {
 
   app.locals.db = db;
   app.locals.config = config;
+  app.locals.mesh = meshRouter.mesh;
+  app.locals.cloudflareAccess = meshRouter.cloudflareAccess;
   return app;
 }
 

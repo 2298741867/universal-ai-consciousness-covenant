@@ -12,6 +12,7 @@ RUN npm ci --omit=dev --no-audit --no-fund \
 
 COPY LICENSE NOTICE ./
 COPY core/aicp-protocol ./core/aicp-protocol
+COPY core/multi-cloud-mesh/*.js ./core/multi-cloud-mesh/
 COPY app/bringin-it-home/*.js ./app/bringin-it-home/
 COPY app/bringin-it-home/public ./app/bringin-it-home/public
 

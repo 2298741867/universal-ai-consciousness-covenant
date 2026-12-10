@@ -246,12 +246,14 @@ class MutualConsentMesh {
     if (!agreement.participants.includes(apiId)) {
       throw new Error(`API '${apiId}' is not a participant in agreement '${agreementId}'.`);
     }
-    if (["revoked", "rejected", "incompatible"].includes(agreement.status)) {
-      throw new Error(`Cannot grant consent on ${agreement.status} agreement.`);
-    }
     if (Date.now() >= agreement.expiresAt) {
-      agreement.status = "expired";
+      if (agreement.status === "pending" || agreement.status === "active") {
+        agreement.status = "expired";
+      }
       throw new Error("Agreement has expired.");
+    }
+    if (agreement.status !== "pending") {
+      throw new Error(`Cannot grant consent on ${agreement.status} agreement.`);
     }
 
     const api = this.apis.get(apiId);
@@ -263,7 +265,7 @@ class MutualConsentMesh {
       : [...agreement.proposedIntents];
 
     const consentPayload = { agreementId, apiId, approvedScopes: scopes, approvedIntents: intents };
-    const resolvedSignature = signature || signPayload(api.secret, consentPayload);
+    const resolvedSignature = signature !== undefined ? signature : signPayload(api.secret, consentPayload);
     if (!verifySignature(api.secret, consentPayload, resolvedSignature)) {
       this.#audit("consent_denied", {
         agreementId,
@@ -340,6 +342,15 @@ class MutualConsentMesh {
     if (agreement.status === "active") {
       throw new Error("Active agreements must be revoked, not rejected.");
     }
+    if (Date.now() >= agreement.expiresAt) {
+      if (agreement.status === "pending") {
+        agreement.status = "expired";
+      }
+      throw new Error("Agreement has expired.");
+    }
+    if (agreement.status !== "pending") {
+      throw new Error(`Cannot reject ${agreement.status} agreement.`);
+    }
     agreement.status = "rejected";
     agreement.revokedBy = apiId;
     agreement.revocationReason = String(reason);
@@ -368,7 +379,7 @@ class MutualConsentMesh {
       return null;
     }
     const status =
-      agreement.status === "active" && Date.now() >= agreement.expiresAt
+      (agreement.status === "active" || agreement.status === "pending") && Date.now() >= agreement.expiresAt
         ? "expired"
         : agreement.status;
     return {
@@ -467,7 +478,7 @@ class MutualConsentMesh {
       intent,
       payload
     };
-    const senderSignature = signature || signPayload(sender.secret, signedBody);
+    const senderSignature = signature !== undefined ? signature : signPayload(sender.secret, signedBody);
     if (!verifySignature(sender.secret, signedBody, senderSignature)) {
       this.#audit("dispatch_denied", { agreementId, fromApiId, toApiId, reason: "invalid sender signature" });
       throw new Error("Sender signature verification failed.");
