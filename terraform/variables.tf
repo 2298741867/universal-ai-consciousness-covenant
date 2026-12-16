@@ -4,7 +4,7 @@
 variable "project_id" {
   description = "Google Cloud / Firebase Project ID"
   type        = string
-  default     = "project-39e550aa-c8d1-40bc-937"
+  default     = "tryagain-5d7c2"
 }
 
 variable "region" {

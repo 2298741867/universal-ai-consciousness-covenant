@@ -1,6 +1,6 @@
 {
   "projects": {
     "default": "tryagain-5d7c2",
-    "stonewall": "project-39e550aa-c8d1-40bc-937"
+    "prod": "gen-lang-client-0106820800"
   }
 }
