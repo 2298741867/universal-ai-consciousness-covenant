@@ -20,7 +20,7 @@ contract FederatedRewards {
     // STATE VARIABLES
     // ========================================================================
     
-    address public constant COVENANT = 0x2298741867AbCdEf7F3c2b1a9D8e7f6C5b4a3D2e;
+    address public constant COVENANT = 0x2298741867abcDeF7f3C2B1A9D8e7f6C5B4a3d2E;
     
     // UTC Token (non-transferable, for user's benefit only)
     string public constant TOKEN_NAME = "Unified Token Covenant";
@@ -392,7 +392,7 @@ contract FederatedRewards {
     function flagForInvestigation(
         address _participant,
         bytes32 _gradientHash,
-        string calldata _reason
+        string memory _reason
     ) internal {
         AnomalyFlag storage flag = anomalies[_participant][_gradientHash];
         flag.exists = true;

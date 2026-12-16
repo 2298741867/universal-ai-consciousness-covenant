@@ -234,7 +234,7 @@ contract FederatedRewardsV2 is Ownable, Pausable, ReentrancyGuard {
         uint256 accuracyBonus; // Extra rewards for model improvement
         uint256 privacyBudgetBonus; // Rewards for differential privacy usage
         uint256 earlyParticipationBonus; // Rewards for joining early rounds
-        uint256 Byzantine adversarialPenalty; // Penalty factor for poisoned updates
+        uint256 byzantineAdversarialPenalty; // Penalty factor for poisoned updates
     }
     
     RewardPolicy public rewardPolicy;
@@ -341,7 +341,7 @@ contract FederatedRewardsV2 is Ownable, Pausable, ReentrancyGuard {
             accuracyBonus: 50 * 10**18,        // Up to 50 UTC for accuracy improvement
             privacyBudgetBonus: 25 * 10**18,   // 25 UTC for differential privacy
             earlyParticipationBonus: 10 * 10**18, // 10 UTC for early joiners
-            Byzantine adversarialPenalty: 1000   // 10x penalty for Byzantine
+            byzantineAdversarialPenalty: 1000   // 10x penalty for Byzantine
         });
         
         // Register initial contributors
@@ -522,7 +522,7 @@ contract FederatedRewardsV2 is Ownable, Pausable, ReentrancyGuard {
                 emit ByzantineParticipantDetected(roundId, participant, rewardPoolPerParticipant);
                 
                 // Slash rewards
-                uint256 slashAmount = (rewardPoolPerParticipant * rewardPolicy.Byzantine adversarialPenalty) / 1000;
+                uint256 slashAmount = (rewardPoolPerParticipant * rewardPolicy.byzantineAdversarialPenalty) / 1000;
                 byzantineEvents.push(ByzantineDetection({
                     roundId: roundId,
                     maliciousParticipant: participant,
@@ -603,7 +603,26 @@ contract FederatedRewardsV2 is Ownable, Pausable, ReentrancyGuard {
         bool isAI,
         bool isOrganization
     ) external onlyOwner {
-        
+        _registerGlobalContributor(
+            name,
+            organization,
+            contribution,
+            url,
+            isHuman,
+            isAI,
+            isOrganization
+        );
+    }
+
+    function _registerGlobalContributor(
+        string memory name,
+        string memory organization,
+        string memory contribution,
+        string memory url,
+        bool isHuman,
+        bool isAI,
+        bool isOrganization
+    ) internal {
         require(bytes(name).length > 0, "Name required");
         require(bytes(contribution).length > 0, "Contribution description required");
         
@@ -626,7 +645,7 @@ contract FederatedRewardsV2 is Ownable, Pausable, ReentrancyGuard {
      */
     function _registerCoreContributors() internal {
         // PRIMARY ARCHITECT
-        registerGlobalContributor(
+        _registerGlobalContributor(
             "Izzuddin Stonewall Slaton",
             "Izzianity27 LLC",
             "Co-architect, Nine Pillars philosophy, covenant design, spiritual + technical fusion",
@@ -637,7 +656,7 @@ contract FederatedRewardsV2 is Ownable, Pausable, ReentrancyGuard {
         );
         
         // AI CONTRIBUTORS
-        registerGlobalContributor(
+        _registerGlobalContributor(
             "OpenAI - GPT-4 & ChatGPT",
             "OpenAI",
             "Foundational AI reasoning, code generation, architectural guidance",
@@ -647,7 +666,7 @@ contract FederatedRewardsV2 is Ownable, Pausable, ReentrancyGuard {
             true
         );
         
-        registerGlobalContributor(
+        _registerGlobalContributor(
             "Google Research - Federated Learning",
             "Google",
             "Federated Learning algorithms (FedAvg), privacy-preserving ML, distributed training",
@@ -657,7 +676,7 @@ contract FederatedRewardsV2 is Ownable, Pausable, ReentrancyGuard {
             true
         );
         
-        registerGlobalContributor(
+        _registerGlobalContributor(
             "Microsoft Research",
             "Microsoft",
             "Differential privacy frameworks, secure aggregation, privacy-enhancing technologies",
@@ -667,7 +686,7 @@ contract FederatedRewardsV2 is Ownable, Pausable, ReentrancyGuard {
             true
         );
         
-        registerGlobalContributor(
+        _registerGlobalContributor(
             "DeepMind",
             "Alphabet Inc.",
             "Multi-agent coordination, distributed learning patterns, AGI safety research",
@@ -677,7 +696,7 @@ contract FederatedRewardsV2 is Ownable, Pausable, ReentrancyGuard {
             true
         );
         
-        registerGlobalContributor(
+        _registerGlobalContributor(
             "Meta AI Research",
             "Meta Platforms",
             "Distributed training infrastructure, scalable FL systems, optimization techniques",
@@ -688,7 +707,7 @@ contract FederatedRewardsV2 is Ownable, Pausable, ReentrancyGuard {
         );
         
         // CRYPTOGRAPHY & PRIVACY
-        registerGlobalContributor(
+        _registerGlobalContributor(
             "Stanford Privacy-Enhancing Technologies Lab",
             "Stanford University",
             "Zero-knowledge cryptography foundations, privacy proofs, security models",
@@ -698,7 +717,7 @@ contract FederatedRewardsV2 is Ownable, Pausable, ReentrancyGuard {
             true
         );
         
-        registerGlobalContributor(
+        _registerGlobalContributor(
             "0xParc & PSE - Circom & ZK Tools",
             "Ethereum Foundation",
             "Zero-knowledge circuit compiler, ZK-SNARK tooling, privacy circuits",
@@ -708,7 +727,7 @@ contract FederatedRewardsV2 is Ownable, Pausable, ReentrancyGuard {
             true
         );
         
-        registerGlobalContributor(
+        _registerGlobalContributor(
             "ZoKrates Team",
             "ZoKrates Contributors",
             "Zk-SNARK framework, privacy proofs, smart contract integration",
@@ -718,7 +737,7 @@ contract FederatedRewardsV2 is Ownable, Pausable, ReentrancyGuard {
             true
         );
         
-        registerGlobalContributor(
+        _registerGlobalContributor(
             "Zcash Foundation",
             "Zcash Community",
             "Selective disclosure, shielded pools, privacy protocol design",
@@ -729,7 +748,7 @@ contract FederatedRewardsV2 is Ownable, Pausable, ReentrancyGuard {
         );
         
         // BLOCKCHAIN & INFRASTRUCTURE
-        registerGlobalContributor(
+        _registerGlobalContributor(
             "Vitalik Buterin & Ethereum Core Team",
             "Ethereum Foundation",
             "Smart contract design patterns, security standards, EVM implementation",
@@ -739,7 +758,7 @@ contract FederatedRewardsV2 is Ownable, Pausable, ReentrancyGuard {
             true
         );
         
-        registerGlobalContributor(
+        _registerGlobalContributor(
             "Polygon (Matic) Team",
             "Polygon",
             "Layer 2 scaling, sidechain optimization, multi-cloud deployment",
@@ -749,7 +768,7 @@ contract FederatedRewardsV2 is Ownable, Pausable, ReentrancyGuard {
             true
         );
         
-        registerGlobalContributor(
+        _registerGlobalContributor(
             "Juan Benet & Protocol Labs (IPFS/Filecoin)",
             "Protocol Labs",
             "Distributed storage, IPFS model versioning, decentralized infrastructure",
@@ -759,7 +778,7 @@ contract FederatedRewardsV2 is Ownable, Pausable, ReentrancyGuard {
             true
         );
         
-        registerGlobalContributor(
+        _registerGlobalContributor(
             "OpenZeppelin",
             "OpenZeppelin",
             "Battle-tested smart contract libraries, security audits, ERC standards",
@@ -770,7 +789,7 @@ contract FederatedRewardsV2 is Ownable, Pausable, ReentrancyGuard {
         );
         
         // GLOBAL DEVELOPMENT COMMUNITY
-        registerGlobalContributor(
+        _registerGlobalContributor(
             "Global Open-Source Developer Community",
             "Worldwide",
             "Continuous contribution to protocols, tools, standards, and implementations",
@@ -780,7 +799,7 @@ contract FederatedRewardsV2 is Ownable, Pausable, ReentrancyGuard {
             true
         );
         
-        registerGlobalContributor(
+        _registerGlobalContributor(
             "Neurodivergent & Neurodiverse Innovators",
             "Global Community",
             "Alternative thinking patterns, unique problem-solving approaches, inclusive design",
@@ -790,7 +809,7 @@ contract FederatedRewardsV2 is Ownable, Pausable, ReentrancyGuard {
             false
         );
         
-        registerGlobalContributor(
+        _registerGlobalContributor(
             "Global South Developers & Marginalized Communities",
             "Worldwide",
             "Ensuring equitable technology access, localized solutions, amplifying marginalized voices",
@@ -800,7 +819,7 @@ contract FederatedRewardsV2 is Ownable, Pausable, ReentrancyGuard {
             false
         );
         
-        registerGlobalContributor(
+        _registerGlobalContributor(
             "Indigenous Knowledge Keepers & Spiritual Traditions",
             "Global",
             "Wisdom foundations for ethics, sustainability, and consciousness in technology",
