@@ -1,0 +1,7 @@
+project_id              = "project-39e550aa-c8d1-40bc-937"
+region                  = "us-central1"
+hosting_site_id         = "universal-ai-consciousness-covenant"
+web_app_display_name    = "Universal AI Consciousness Covenant"
+enable_telemetry_apis   = false
+enable_ml_models_bucket = false
+ml_models_bucket_name   = "uacc-covenant-tf-models"

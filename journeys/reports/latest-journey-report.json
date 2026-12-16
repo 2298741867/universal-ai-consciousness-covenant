@@ -1,0 +1,425 @@
+{
+  "service": "universal-ai-consciousness-covenant",
+  "executedAt": "2026-12-03T02:24:01.761Z",
+  "traceId": "8024ee561a29d98b1ecf51265e0ad28a",
+  "passed": true,
+  "failedSteps": 0,
+  "journeys": [
+    {
+      "file": "journeys/app_and_origin_trial.journey.xml",
+      "name": "UniversalCovenantEcosystemJourney",
+      "description": "Verify Universal AI Consciousness Covenant portal, Bringin' It Home app, OpenTelemetry, TensorFlow scoring, and Terraform IaC",
+      "steps": [
+        {
+          "id": "verify-html-entry",
+          "text": "Verify HTML entry point defines document title and app container.",
+          "ok": true,
+          "result": {
+            "entry": "public/index.html",
+            "bytes": 16467
+          }
+        },
+        {
+          "id": "verify-origin-trial",
+          "text": "Assert Chrome Origin Trial meta tag snippet is injected in head.",
+          "ok": true,
+          "result": {
+            "entry": "public/index.html",
+            "originTrialInjected": true
+          }
+        },
+        {
+          "id": "verify-otel-wiring",
+          "text": "Assert OpenTelemetry tracing and OTLP exporter module is present.",
+          "ok": true,
+          "result": {
+            "telemetryModule": "core/telemetry/otel.js"
+          }
+        },
+        {
+          "id": "verify-tf-wiring",
+          "text": "Assert TensorFlow scoring engine module is present.",
+          "ok": true,
+          "result": {
+            "mlModule": "core/ml/tensorflow-scoring.js"
+          }
+        },
+        {
+          "id": "verify-terraform-stack",
+          "text": "Assert Terraform IaC stack includes telemetry_apis and ml_models resources.",
+          "ok": true,
+          "result": {
+            "terraformMain": "terraform/main.tf"
+          }
+        }
+      ]
+    },
+    {
+      "file": "journeys/telemetry_and_tensorflow.journey.xml",
+      "name": "TelemetryTensorFlowAndTerraformJourney",
+      "description": "Run live OpenTelemetry span recording, TensorFlow anomaly scoring inference, and Terraform validation",
+      "steps": [
+        {
+          "id": "run-otel-trace",
+          "text": "Start and finalize an OpenTelemetry W3C Trace Context span and export OTLP resourceSpans payload.",
+          "ok": true,
+          "result": {
+            "traceparent": "00-8024ee561a29d98b1ecf51265e0ad28a-16fd4655e68d2978-01"
+          }
+        },
+        {
+          "id": "run-tf-optimal-inference",
+          "text": "Run TensorFlow telemetry scoring on optimal metrics and assert OPTIMAL classification.",
+          "ok": true,
+          "result": {
+            "healthScore": 0.9343,
+            "anomalyProbability": 0.0657,
+            "status": "OPTIMAL",
+            "norm": [
+              0.945,
+              0.9990000000000001,
+              0.9857142857142858,
+              1
+            ]
+          }
+        },
+        {
+          "id": "run-tf-anomaly-inference",
+          "text": "Run TensorFlow telemetry scoring on degraded/anomalous metrics and assert anomaly detection triggers.",
+          "ok": true,
+          "result": {
+            "healthScore": 0.2426,
+            "anomalyProbability": 0.7574,
+            "status": "ANOMALY",
+            "norm": [
+              0.025000000000000022,
+              0.12,
+              0.0357142857142857,
+              0.1111111111111111
+            ]
+          }
+        },
+        {
+          "id": "run-terraform-check",
+          "text": "Validate Terraform formatting and configuration under terraform/.",
+          "ok": true,
+          "result": {
+            "terraformCli": "/home/stonewall272727/.local/bin/terraform",
+            "fmtCheck": "passed"
+          }
+        }
+      ]
+    }
+  ],
+  "otlp": {
+    "resourceSpans": [
+      {
+        "resource": {
+          "attributes": [
+            {
+              "key": "service.name",
+              "value": {
+                "stringValue": "universal-ai-consciousness-covenant"
+              }
+            },
+            {
+              "key": "telemetry.sdk.name",
+              "value": {
+                "stringValue": "iz-covenant-journeys-otel"
+              }
+            }
+          ]
+        },
+        "scopeSpans": [
+          {
+            "scope": {
+              "name": "journeys-runner",
+              "version": "1.0.0"
+            },
+            "spans": [
+              {
+                "traceId": "8024ee561a29d98b1ecf51265e0ad28a",
+                "spanId": "522ebb5b36b7c8be",
+                "name": "journey.UniversalCovenantEcosystemJourney.verify-html-entry",
+                "kind": 1,
+                "startTimeUnixNano": "1796264641375000000",
+                "endTimeUnixNano": "1796264641394000000",
+                "attributes": [
+                  {
+                    "key": "journey.name",
+                    "value": {
+                      "stringValue": "UniversalCovenantEcosystemJourney"
+                    }
+                  },
+                  {
+                    "key": "journey.step.id",
+                    "value": {
+                      "stringValue": "verify-html-entry"
+                    }
+                  },
+                  {
+                    "key": "service.name",
+                    "value": {
+                      "stringValue": "universal-ai-consciousness-covenant"
+                    }
+                  }
+                ],
+                "status": {
+                  "code": 1
+                }
+              },
+              {
+                "traceId": "8024ee561a29d98b1ecf51265e0ad28a",
+                "spanId": "54d4614ee1f80e5b",
+                "name": "journey.UniversalCovenantEcosystemJourney.verify-origin-trial",
+                "kind": 1,
+                "startTimeUnixNano": "1796264641395000000",
+                "endTimeUnixNano": "1796264641396000000",
+                "attributes": [
+                  {
+                    "key": "journey.name",
+                    "value": {
+                      "stringValue": "UniversalCovenantEcosystemJourney"
+                    }
+                  },
+                  {
+                    "key": "journey.step.id",
+                    "value": {
+                      "stringValue": "verify-origin-trial"
+                    }
+                  },
+                  {
+                    "key": "service.name",
+                    "value": {
+                      "stringValue": "universal-ai-consciousness-covenant"
+                    }
+                  }
+                ],
+                "status": {
+                  "code": 1
+                }
+              },
+              {
+                "traceId": "8024ee561a29d98b1ecf51265e0ad28a",
+                "spanId": "7e08c336e5700a8c",
+                "name": "journey.UniversalCovenantEcosystemJourney.verify-otel-wiring",
+                "kind": 1,
+                "startTimeUnixNano": "1796264641396000000",
+                "endTimeUnixNano": "1796264641397000000",
+                "attributes": [
+                  {
+                    "key": "journey.name",
+                    "value": {
+                      "stringValue": "UniversalCovenantEcosystemJourney"
+                    }
+                  },
+                  {
+                    "key": "journey.step.id",
+                    "value": {
+                      "stringValue": "verify-otel-wiring"
+                    }
+                  },
+                  {
+                    "key": "service.name",
+                    "value": {
+                      "stringValue": "universal-ai-consciousness-covenant"
+                    }
+                  }
+                ],
+                "status": {
+                  "code": 1
+                }
+              },
+              {
+                "traceId": "8024ee561a29d98b1ecf51265e0ad28a",
+                "spanId": "f05f26a14f207421",
+                "name": "journey.UniversalCovenantEcosystemJourney.verify-tf-wiring",
+                "kind": 1,
+                "startTimeUnixNano": "1796264641398000000",
+                "endTimeUnixNano": "1796264641399000000",
+                "attributes": [
+                  {
+                    "key": "journey.name",
+                    "value": {
+                      "stringValue": "UniversalCovenantEcosystemJourney"
+                    }
+                  },
+                  {
+                    "key": "journey.step.id",
+                    "value": {
+                      "stringValue": "verify-tf-wiring"
+                    }
+                  },
+                  {
+                    "key": "service.name",
+                    "value": {
+                      "stringValue": "universal-ai-consciousness-covenant"
+                    }
+                  }
+                ],
+                "status": {
+                  "code": 1
+                }
+              },
+              {
+                "traceId": "8024ee561a29d98b1ecf51265e0ad28a",
+                "spanId": "d961b2237eb12476",
+                "name": "journey.UniversalCovenantEcosystemJourney.verify-terraform-stack",
+                "kind": 1,
+                "startTimeUnixNano": "1796264641399000000",
+                "endTimeUnixNano": "1796264641400000000",
+                "attributes": [
+                  {
+                    "key": "journey.name",
+                    "value": {
+                      "stringValue": "UniversalCovenantEcosystemJourney"
+                    }
+                  },
+                  {
+                    "key": "journey.step.id",
+                    "value": {
+                      "stringValue": "verify-terraform-stack"
+                    }
+                  },
+                  {
+                    "key": "service.name",
+                    "value": {
+                      "stringValue": "universal-ai-consciousness-covenant"
+                    }
+                  }
+                ],
+                "status": {
+                  "code": 1
+                }
+              },
+              {
+                "traceId": "8024ee561a29d98b1ecf51265e0ad28a",
+                "spanId": "dc5ed56ceb98a44d",
+                "name": "journey.TelemetryTensorFlowAndTerraformJourney.run-otel-trace",
+                "kind": 1,
+                "startTimeUnixNano": "1796264641408000000",
+                "endTimeUnixNano": "1796264641408000000",
+                "attributes": [
+                  {
+                    "key": "journey.name",
+                    "value": {
+                      "stringValue": "TelemetryTensorFlowAndTerraformJourney"
+                    }
+                  },
+                  {
+                    "key": "journey.step.id",
+                    "value": {
+                      "stringValue": "run-otel-trace"
+                    }
+                  },
+                  {
+                    "key": "service.name",
+                    "value": {
+                      "stringValue": "universal-ai-consciousness-covenant"
+                    }
+                  }
+                ],
+                "status": {
+                  "code": 1
+                }
+              },
+              {
+                "traceId": "8024ee561a29d98b1ecf51265e0ad28a",
+                "spanId": "1fed0f49a70a583c",
+                "name": "journey.TelemetryTensorFlowAndTerraformJourney.run-tf-optimal-inference",
+                "kind": 1,
+                "startTimeUnixNano": "1796264641408000000",
+                "endTimeUnixNano": "1796264641409000000",
+                "attributes": [
+                  {
+                    "key": "journey.name",
+                    "value": {
+                      "stringValue": "TelemetryTensorFlowAndTerraformJourney"
+                    }
+                  },
+                  {
+                    "key": "journey.step.id",
+                    "value": {
+                      "stringValue": "run-tf-optimal-inference"
+                    }
+                  },
+                  {
+                    "key": "service.name",
+                    "value": {
+                      "stringValue": "universal-ai-consciousness-covenant"
+                    }
+                  }
+                ],
+                "status": {
+                  "code": 1
+                }
+              },
+              {
+                "traceId": "8024ee561a29d98b1ecf51265e0ad28a",
+                "spanId": "8d58ac3632779f1f",
+                "name": "journey.TelemetryTensorFlowAndTerraformJourney.run-tf-anomaly-inference",
+                "kind": 1,
+                "startTimeUnixNano": "1796264641409000000",
+                "endTimeUnixNano": "1796264641409000000",
+                "attributes": [
+                  {
+                    "key": "journey.name",
+                    "value": {
+                      "stringValue": "TelemetryTensorFlowAndTerraformJourney"
+                    }
+                  },
+                  {
+                    "key": "journey.step.id",
+                    "value": {
+                      "stringValue": "run-tf-anomaly-inference"
+                    }
+                  },
+                  {
+                    "key": "service.name",
+                    "value": {
+                      "stringValue": "universal-ai-consciousness-covenant"
+                    }
+                  }
+                ],
+                "status": {
+                  "code": 1
+                }
+              },
+              {
+                "traceId": "8024ee561a29d98b1ecf51265e0ad28a",
+                "spanId": "fb0be25350dede05",
+                "name": "journey.TelemetryTensorFlowAndTerraformJourney.run-terraform-check",
+                "kind": 1,
+                "startTimeUnixNano": "1796264641410000000",
+                "endTimeUnixNano": "1796264641761000000",
+                "attributes": [
+                  {
+                    "key": "journey.name",
+                    "value": {
+                      "stringValue": "TelemetryTensorFlowAndTerraformJourney"
+                    }
+                  },
+                  {
+                    "key": "journey.step.id",
+                    "value": {
+                      "stringValue": "run-terraform-check"
+                    }
+                  },
+                  {
+                    "key": "service.name",
+                    "value": {
+                      "stringValue": "universal-ai-consciousness-covenant"
+                    }
+                  }
+                ],
+                "status": {
+                  "code": 1
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
