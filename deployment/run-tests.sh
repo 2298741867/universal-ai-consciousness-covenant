@@ -1,6 +1,8 @@
 #!/bin/bash
 # Run complete test suite for UTC Protocol
 
+set -euo pipefail
+
 echo "🔥 LAUNCHING COMPLETE TEST SUITE FOR UTC PROTOCOL"
 echo "================================================="
 echo ""
