@@ -3,10 +3,15 @@
 
 "use strict";
 
+const crypto = require("crypto");
 const zlib = require("zlib");
 const { expect } = require("chai");
 const request = require("supertest");
 const { createApp } = require("../app/bringin-it-home/app");
+const {
+  DEFAULT_CF_ACCESS_AUD,
+  DEFAULT_CF_ACCESS_JWKS_URL
+} = require("../core/multi-cloud-mesh");
 
 function crc32(buf) {
   let crc = 0xffffffff;
@@ -264,6 +269,7 @@ describe("Bringin' It Home API", function () {
       .send("{bad json")
       .expect(400);
     expect(malformed.body.code).to.equal("VALIDATION_ERROR");
+    expect(malformed.headers["permissions-policy"]).to.equal("camera=(), microphone=(), geolocation=()");
 
     const ledger = await api
       .get("/me/ledger?page=abc&pageSize=xyz")
@@ -308,5 +314,109 @@ describe("Bringin' It Home API", function () {
       .send({ scopes: ["tracks:read", "tracks:read"] })
       .expect(200);
     expect(scopesRes.body.scopes).to.deep.equal(["tracks:read"]);
+  });
+
+  it("mounts /mesh mutual-consent routes on Bringin' It Home with bilateral handshake and Cloudflare Access support", async function () {
+    const health = await api.get("/health").expect(200);
+    expect(health.body.status).to.equal("ok");
+    expect(health.body.mesh.mounted).to.equal(true);
+    expect(health.body.mesh.cloudflareAccessProtected).to.equal(false);
+
+    const meshHealth = await api.get("/mesh/health").expect(200);
+    expect(meshHealth.body.status).to.equal("ok");
+    expect(meshHealth.headers["permissions-policy"]).to.equal("camera=(), microphone=(), geolocation=()");
+
+    await api.post("/mesh/apis").send({
+      apiId: "bih-gcp-api",
+      provider: "gcp",
+      region: "us-central1",
+      endpoint: "https://bringin-it-home-api.us-central1.run.app",
+      capabilities: ["aicp:validate", "fl:aggregate"],
+      allowedIntents: ["submit_gradient_update"],
+      secret: "gcp-mesh-secret"
+    }).expect(201);
+
+    await api.post("/mesh/apis").send({
+      apiId: "covenant-aws-api",
+      provider: "aws",
+      region: "us-east-1",
+      endpoint: "https://mesh-peer.us-east-1.amazonaws.com",
+      capabilities: ["aicp:validate", "fl:aggregate"],
+      allowedIntents: ["submit_gradient_update"],
+      secret: "aws-mesh-secret"
+    }).expect(201);
+
+    const proposal = await api.post("/mesh/agreements/propose").send({
+      fromApiId: "bih-gcp-api",
+      toApiId: "covenant-aws-api",
+      scopes: ["fl:aggregate"],
+      intents: ["submit_gradient_update"]
+    }).expect(201);
+
+    await api.post(`/mesh/agreements/${proposal.body.agreementId}/consent`).send({
+      apiId: "bih-gcp-api"
+    }).expect(200);
+    await api.post(`/mesh/agreements/${proposal.body.agreementId}/consent`).send({
+      apiId: "covenant-aws-api"
+    }).expect(200);
+
+    const dispatched = await api.post("/mesh/dispatch").send({
+      agreementId: proposal.body.agreementId,
+      fromApiId: "bih-gcp-api",
+      toApiId: "covenant-aws-api",
+      scope: "fl:aggregate",
+      intent: "submit_gradient_update",
+      payload: { round: 1 }
+    }).expect(200);
+    expect(dispatched.body.delivered).to.equal(true);
+
+    // Verify Cloudflare Access enforcement when configured on Bringin' It Home
+    const { publicKey, privateKey } = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
+    const jwk = { ...publicKey.export({ format: "jwk" }), kid: "bih-cf-kid-1", use: "sig", alg: "RS256" };
+    const protectedApp = createApp({
+      dbPath: ":memory:",
+      config: {
+        env: "test",
+        port: 0,
+        jwtSecret: "test-secret",
+        dbPath: ":memory:",
+        listenerRewardUtc: 10,
+        artistRewardUtc: 3,
+        postRewardUtc: 5,
+        maxPostsPerDay: 1,
+        maxImageBytes: 1024 * 1024
+      },
+      cloudflareAccess: {
+        aud: DEFAULT_CF_ACCESS_AUD,
+        jwksUrl: DEFAULT_CF_ACCESS_JWKS_URL,
+        fetchImpl: async () => ({ ok: true, status: 200, json: async () => ({ keys: [jwk] }) })
+      }
+    });
+    try {
+      const protectedApi = request(protectedApp);
+      const pHealth = await protectedApi.get("/mesh/health").expect(200);
+      expect(pHealth.body.cloudflareAccessProtected).to.equal(true);
+
+      await protectedApi.get("/mesh/apis").expect(401);
+
+      const now = Math.floor(Date.now() / 1000);
+      const header = Buffer.from(JSON.stringify({ alg: "RS256", typ: "JWT", kid: "bih-cf-kid-1" })).toString("base64url");
+      const payload = Buffer.from(JSON.stringify({
+        aud: [DEFAULT_CF_ACCESS_AUD],
+        iss: "https://fragrant-wave-1988.cloudflareaccess.com",
+        sub: "covenant-operator",
+        iat: now - 5,
+        exp: now + 300
+      })).toString("base64url");
+      const sig = crypto.sign("sha256", Buffer.from(`${header}.${payload}`, "ascii"), privateKey).toString("base64url");
+      await protectedApi
+        .get("/mesh/apis")
+        .set("Cf-Access-Jwt-Assertion", `${header}.${payload}.${sig}`)
+        .expect(200);
+    } finally {
+      if (protectedApp.locals.db?.open) {
+        protectedApp.locals.db.close();
+      }
+    }
   });
 });

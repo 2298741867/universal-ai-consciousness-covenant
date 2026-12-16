@@ -34,9 +34,7 @@ jobs:
           cache: npm
 
       - name: Install dependencies cleanly
-        env:
-          npm_config_allow_git: all
-        run: npm install
+        run: npm ci
 
       - name: Verify Apache-2.0 license, Copyright 2026 & attribution integrity
         run: npm run check:compliance

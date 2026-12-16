@@ -18,14 +18,15 @@
   "scripts": {
     "check:compliance": "node scripts/verify-covenant-compliance.js",
     "test": "hardhat test",
+    "test:unit": "node ./node_modules/.bin/mocha tests/test_aicp_conformance.js tests/test_bringin_it_home_app.js tests/test_federated_learning_runtime.js tests/test_funded_rewards.js tests/test_multi_cloud_consent_mesh.js tests/test_multi_cloud_mesh.js",
     "test:utc": "hardhat test tests/test_utc_contract.js",
     "test:fl": "hardhat test tests/test_federated_learning.js",
-    "test:fl-runtime": "hardhat test tests/test_federated_learning_runtime.js",
-    "test:mesh": "hardhat test tests/test_multi_cloud_mesh.js",
+    "test:fl-runtime": "node ./node_modules/.bin/mocha tests/test_federated_learning_runtime.js",
+    "test:mesh": "node ./node_modules/.bin/mocha tests/test_multi_cloud_mesh.js tests/test_multi_cloud_consent_mesh.js",
     "test:aicp": "hardhat test tests/test_aicp_protocol.js tests/test_aicp_conformance.js",
     "test:integration": "hardhat test tests/test_integration.js",
-    "test:app": "hardhat test tests/test_bringin_it_home_app.js tests/test_funded_rewards.js",
-    "test:rewards": "hardhat test tests/test_funded_rewards.js",
+    "test:app": "node ./node_modules/.bin/mocha tests/test_bringin_it_home_app.js tests/test_funded_rewards.js",
+    "test:rewards": "node ./node_modules/.bin/mocha tests/test_funded_rewards.js",
     "demo:covenant": "node examples/complete-ecosystem-demo.js",
     "start": "node app/bringin-it-home/server.js",
     "deploy:local": "bash deployment/run-local.sh",
@@ -45,14 +46,23 @@
     "stripe": "^20.0.0"
   },
   "devDependencies": {
+    "@nomicfoundation/hardhat-chai-matchers": "^1.0.6",
     "@nomiclabs/hardhat-ethers": "^2.2.3",
-    "@nomiclabs/hardhat-waffle": "^2.0.6",
     "@openzeppelin/contracts": "^4.9.6",
     "chai": "^4.5.0",
-    "ethereum-waffle": "^3.4.4",
     "ethers": "^5.7.2",
-    "hardhat": "^2.22.19",
+    "hardhat": "^2.30.0",
     "solc": "0.8.20",
     "supertest": "^7.3.1"
+  },
+  "overrides": {
+    "cookie": "^0.7.2",
+    "diff": "^8.0.4",
+    "glob": "^15.0.0",
+    "lodash": "^4.18.1",
+    "minimatch": "^11.0.10",
+    "serialize-javascript": "^7.1.4",
+    "tmp": "^0.2.7",
+    "ws": "^8.23.1"
   }
 }

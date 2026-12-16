@@ -54,6 +54,14 @@ resource "google_cloud_run_v2_service" "covenant_api" {
         value = "production"
       }
       env {
+        name  = "CF_ACCESS_AUD"
+        value = var.cf_access_aud
+      }
+      env {
+        name  = "CF_ACCESS_JWKS_URL"
+        value = var.cf_access_jwks_url
+      }
+      env {
         name = "GEMINI_API_KEY"
         value_source {
           secret_key_ref {
