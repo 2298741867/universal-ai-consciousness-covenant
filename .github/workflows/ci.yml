@@ -46,3 +46,28 @@ jobs:
 
       - name: Run end-to-end Covenant ecosystem simulation
         run: npm run demo:covenant
+
+  terraform-validate:
+    name: Terraform Format & Validate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v4
+
+      - name: Terraform Format Check
+        run: terraform fmt -check -recursive terraform core/multi-cloud-mesh/terraform
+
+      - name: Validate Root Firebase Terraform Stack
+        working-directory: terraform
+        run: |
+          terraform init -backend=false
+          terraform validate
+
+      - name: Validate Multi-Cloud Mesh Terraform Stack
+        working-directory: core/multi-cloud-mesh/terraform
+        run: |
+          terraform init -backend=false
+          terraform validate
