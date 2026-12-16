@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Izzuddin Stonewall Slaton (with Gemini)
 // TensorFlow.js-compatible Federated Learning & Telemetry Scoring Engine
 
 "use strict";

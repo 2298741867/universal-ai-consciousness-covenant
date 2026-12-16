@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Izzuddin Stonewall Slaton (with Gemini)
 // OpenTelemetry W3C Trace Context & OTLP/HTTP JSON Telemetry for Universal AI Consciousness Covenant
 
 "use strict";
